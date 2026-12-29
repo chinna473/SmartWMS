@@ -971,8 +971,23 @@
           });
         }
 
+        // Remove repeated PDF text-layer detections of the same printed order row.
+        // Keep distinct line numbers, pages, item codes, or quantities intact.
+        const seenOrderRows = new Set();
+        const uniqueExtractedLines = extractedLines.filter(line => {
+          const key = [
+            line.pageIndex,
+            String(line.lineNo || '').replace(/\\s+/g, '').toUpperCase(),
+            String(line.itemCode || '').replace(/\\s+/g, '').toUpperCase(),
+            Number(line.orderedQty).toFixed(6)
+          ].join('|');
+          if (seenOrderRows.has(key)) return false;
+          seenOrderRows.add(key);
+          return true;
+        });
+
         state.outDetected = !!outHeader;
-        state.orderLines = extractedLines;
+        state.orderLines = uniqueExtractedLines;
         renderPdfLinesTable(fileName);
         updateStepUI();
 
