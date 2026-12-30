@@ -955,7 +955,40 @@ input:focus,select:focus,textarea:focus{
   .glass-card{box-shadow:none!important}
 }
 </style>
-\n<style id="smartwms-snapshot-popover-layout">\n/* Snapshot history floats over the spare area and does not increase the stock panel row height. */\n#view-inventory .wms-snapshot-mini, .wms-snapshot-header{position:relative;align-self:start;justify-self:start;z-index:20;margin:0!important;min-width:0}\n.wms-snapshot-header[open]>div, #view-inventory .wms-snapshot-mini[open]>div{position:absolute;top:calc(100% + 6px);right:0;z-index:60;width:min(320px,calc(100vw - 32px));max-width:calc(100vw - 32px);max-height: min(60vh,420px);overflow:auto;box-shadow:0 12px 30px rgba(15,23,42,.16)}\n#view-inventory .wms-snapshot-mini summary, .wms-snapshot-header summary{white-space:nowrap}\n@media(max-width:1023px){.wms-snapshot-header[open]>div{left:auto;right:0} #view-inventory .wms-snapshot-mini[open]>div{left:0;right:auto}}\n</style>\n</head>
+\n<style id="smartwms-snapshot-popover-layout">\n/* Snapshot history floats over the spare area and does not increase the stock panel row height. */\n#view-inventory .wms-snapshot-mini, .wms-snapshot-header{position:relative;align-self:start;justify-self:start;z-index:20;margin:0!important;min-width:0}\n.wms-snapshot-header[open]>div, #view-inventory .wms-snapshot-mini[open]>div{position:absolute;top:calc(100% + 6px);right:0;z-index:60;width:min(320px,calc(100vw - 32px));max-width:calc(100vw - 32px);max-height: min(60vh,420px);overflow:auto;box-shadow:0 12px 30px rgba(15,23,42,.16)}\n#view-inventory .wms-snapshot-mini summary, .wms-snapshot-header summary{white-space:nowrap}\n@media(max-width:1023px){.wms-snapshot-header[open]>div{left:auto;right:0} #view-inventory .wms-snapshot-mini[open]>div{left:0;right:auto}}\n</style>\n
+<style id="smartwms-snapshot-header-visibility-fix">
+/* Keep Snapshot history visibly beside Backend controls; allow header controls to wrap instead of clipping off-screen. */
+header > div:first-child { flex-wrap:wrap!important; }
+header > div:first-child > .wms-global-controls {
+  display:flex!important; flex:1 1 auto!important; min-width:0!important;
+  flex-wrap:wrap!important; align-items:center!important; justify-content:flex-end!important;
+  gap:8px!important; overflow:visible!important;
+}
+header .wms-snapshot-header {
+  display:block!important; flex:0 0 auto!important; position:relative!important;
+  visibility:visible!important; opacity:1!important; margin:0!important;
+}
+header .wms-snapshot-header > summary {
+  display:inline-flex!important; align-items:center!important; white-space:nowrap!important;
+  min-height:34px; border-color:#cbd5e1!important; color:#334155!important;
+}
+header .wms-snapshot-header[open] { z-index:100!important; }
+header .wms-snapshot-header[open] > div {
+  position:absolute!important; top:calc(100% + 7px)!important; right:0!important; left:auto!important;
+  width:min(320px,calc(100vw - 24px))!important; max-width:calc(100vw - 24px)!important;
+  max-height:min(60vh,420px)!important; overflow:auto!important; z-index:999!important;
+  background:#fff!important; border:1px solid #dbe3ee!important; border-radius:12px!important;
+  box-shadow:0 14px 34px rgba(15,23,42,.2)!important;
+}
+@media(max-width:1023px){
+  header > div:first-child > .wms-global-controls { flex:1 1 100%!important; width:100%!important; justify-content:flex-end!important; }
+}
+@media(max-width:640px){
+  header > div:first-child > .wms-global-controls { justify-content:space-between!important; gap:6px!important; }
+  header .wms-snapshot-header > summary { padding:7px 9px!important; font-size:10px!important; }
+}
+</style>
+</head>
 <body class="min-h-screen flex flex-col select-none sm:select-auto">
 
 <div id="wmsCloudAuthGate" style="display:none;position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.78);backdrop-filter:blur(5px);align-items:center;justify-content:center;padding:18px">
@@ -1009,7 +1042,7 @@ input:focus,select:focus,textarea:focus{
 </div>
 </div>
 <!-- Global App Controls -->
-<div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+<div class="wms-global-controls flex items-center gap-1.5 sm:gap-2.5">
 <!-- Install PWA App Button (Shows when installable or opens guide) -->
 <button class="bg-blue-600 hover:bg-blue-500 active:scale-95 text-white px-2.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-sm" id="installAppBtn" onclick="triggerInstallApp()">
 <i class="fa-solid fa-mobile-screen-button"></i>
