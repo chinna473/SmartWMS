@@ -844,6 +844,23 @@ body[data-warehouse="packaging"]>header,body[data-warehouse="consumables"]>heade
 .view-section .border-blue-500,.view-section .border-blue-600{border-color:#165F8A!important}
 button:focus-visible,a:focus-visible{outline:2px solid #F1AD6B!important;outline-offset:2px}
 </style>
+
+<style id="smartwms-modern-popups-v1">
+#toastContainer{z-index:12000;top:calc(14px + env(safe-area-inset-top,0px));right:14px;left:auto;width:min(390px,calc(100vw - 28px));pointer-events:none;gap:9px}
+.wms-toast{pointer-events:auto;display:flex;align-items:center;gap:11px;padding:13px 14px;border-radius:15px;color:#fff;box-shadow:0 14px 36px rgba(15,35,55,.2);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(12px);opacity:0;transform:translateY(-9px) scale(.985);transition:opacity .22s ease,transform .22s ease;font-size:12px}
+.wms-toast-visible{opacity:1;transform:translateY(0) scale(1)}
+.wms-toast>i{font-size:19px;flex:0 0 auto}.wms-toast-success{background:linear-gradient(120deg,#087f5b,#0b9b73)}.wms-toast-warning{background:linear-gradient(120deg,#a85d08,#d18a19)}.wms-toast-error{background:linear-gradient(120deg,#a61b36,#d13c54)}.wms-toast-info{background:linear-gradient(120deg,#173d58,#216b8c)}
+.wms-toast-label{font-weight:800;font-size:11px;opacity:.9;margin-bottom:2px}.wms-toast-message{font-weight:600;line-height:1.45;overflow-wrap:anywhere}.wms-toast-close,.wms-dialog-x{border:0;background:transparent;color:inherit;font-size:22px;line-height:1;padding:2px 5px;opacity:.8;cursor:pointer}
+.wms-dialog-root{position:relative;z-index:13000}.wms-dialog-overlay{position:fixed;inset:0;z-index:13000;background:rgba(8,20,32,.54);backdrop-filter:blur(5px);display:grid;place-items:center;padding:18px;animation:wmsFadeIn .16s ease}
+.wms-dialog-panel{width:min(440px,100%);background:#fff;border:1px solid #e3eaf0;border-radius:22px;padding:21px;box-shadow:0 28px 90px rgba(5,20,35,.3);animation:wmsDialogIn .2s cubic-bezier(.2,.8,.2,1);color:#203344}
+.wms-dialog-head{display:flex;align-items:flex-start;gap:12px}.wms-dialog-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;background:#eaf3f8;color:#165f8a;font-size:18px;flex:0 0 auto}.wms-dialog-icon.is-danger{background:#fff0f1;color:#c12e45}
+.wms-dialog-head h3{font-size:16px;font-weight:800;margin:1px 0 5px;color:#173d58}.wms-dialog-message{font-size:13px;line-height:1.6;color:#617386;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.wms-dialog-x{margin:-5px -7px 0 auto;color:#8090a0}.wms-dialog-input{width:100%;margin-top:17px;padding:11px 13px;border:1px solid #d6e0e8;border-radius:12px;font:inherit;font-size:14px;color:#203344;outline:none}.wms-dialog-input:focus{border-color:#165f8a;box-shadow:0 0 0 3px rgba(22,95,138,.13)}
+.wms-dialog-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:21px}.wms-dialog-btn{border:0;border-radius:11px;padding:10px 16px;font-size:12px;font-weight:800;cursor:pointer;transition:transform .15s,filter .15s}.wms-dialog-btn:hover{filter:brightness(.97)}.wms-dialog-btn:active{transform:scale(.98)}.wms-dialog-cancel{background:#eef2f5;color:#526579}.wms-dialog-primary{background:#165f8a;color:#fff}.wms-dialog-danger{background:#c8344b;color:#fff}
+@keyframes wmsFadeIn{from{opacity:0}to{opacity:1}}@keyframes wmsDialogIn{from{opacity:0;transform:translateY(9px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:640px){#toastContainer{top:10px;right:10px;width:calc(100vw - 20px)}.wms-dialog-panel{padding:18px;border-radius:18px}.wms-dialog-actions{display:grid;grid-template-columns:1fr 1fr}.wms-dialog-btn{padding:12px 9px}}
+@media(prefers-reduced-motion:reduce){.wms-toast,.wms-dialog-overlay,.wms-dialog-panel{animation:none!important;transition:none!important}}
+</style>
 </head>
 <body class="min-h-screen flex flex-col select-none sm:select-auto">
 
@@ -5003,27 +5020,69 @@ button:focus-visible,a:focus-visible{outline:2px solid #F1AD6B!important;outline
 
     function showToast(msg, type = 'success') {
       const container = document.getElementById('toastContainer');
-      const colors = {
-        success: 'bg-emerald-600 text-white',
-        warning: 'bg-amber-600 text-white',
-        error: 'bg-rose-600 text-white',
-        info: 'bg-slate-800 text-white'
+      if (!container) return;
+      const styles = {
+        success: {icon:'fa-circle-check', cls:'wms-toast-success', label:'สำเร็จ'},
+        warning: {icon:'fa-triangle-exclamation', cls:'wms-toast-warning', label:'แจ้งเตือน'},
+        error: {icon:'fa-circle-xmark', cls:'wms-toast-error', label:'เกิดข้อผิดพลาด'},
+        info: {icon:'fa-circle-info', cls:'wms-toast-info', label:'ข้อมูล'}
       };
+      const cfg = styles[type] || styles.info;
       const el = document.createElement('div');
-      el.className = `${colors[type] || colors.info} px-4 py-2.5 rounded-2xl shadow-lg text-xs font-bold flex items-center gap-2 transition-all transform -translate-y-2 opacity-0`;
-      el.innerHTML = '<i class="fa-solid fa-circle-info"></i>';
-      const msgEl = document.createElement('span');
-      msgEl.textContent = String(msg ?? '');
-      el.appendChild(msgEl);
-      container.appendChild(el);
-      requestAnimationFrame(() => {
-        el.classList.remove('-translate-y-2', 'opacity-0');
-      });
-      setTimeout(() => {
-        el.classList.add('opacity-0');
-        setTimeout(() => el.remove(), 300);
-      }, 3200);
+      el.className = 'wms-toast ' + cfg.cls;
+      el.setAttribute('role', type === 'error' ? 'alert' : 'status');
+      const icon = document.createElement('i'); icon.className = 'fa-solid ' + cfg.icon;
+      const body = document.createElement('div'); body.className = 'min-w-0 flex-1';
+      const heading = document.createElement('div'); heading.className = 'wms-toast-label'; heading.textContent = cfg.label;
+      const msgEl = document.createElement('div'); msgEl.className = 'wms-toast-message'; msgEl.textContent = String(msg ?? '');
+      const close = document.createElement('button'); close.type='button'; close.className='wms-toast-close'; close.setAttribute('aria-label','ปิดการแจ้งเตือน'); close.innerHTML='&times;';
+      close.addEventListener('click', () => el.remove());
+      body.append(heading,msgEl); el.append(icon,body,close); container.appendChild(el);
+      requestAnimationFrame(() => el.classList.add('wms-toast-visible'));
+      const timer = setTimeout(() => { el.classList.remove('wms-toast-visible'); setTimeout(() => el.remove(), 240); }, 4200);
+      close.addEventListener('click', () => clearTimeout(timer), {once:true});
     }
+
+    function ensureWmsDialog() {
+      let root = document.getElementById('wmsDialogRoot');
+      if (root) return root;
+      root = document.createElement('div'); root.id='wmsDialogRoot'; root.className='wms-dialog-root'; root.setAttribute('aria-live','assertive');
+      document.body.appendChild(root); return root;
+    }
+
+    function showWmsDialog({title='ยืนยันรายการ', message='', confirmText='ยืนยัน', cancelText='ยกเลิก', danger=false, inputValue, placeholder='กรอกข้อมูล', inputType='text'} = {}) {
+      return new Promise(resolve => {
+        const root = ensureWmsDialog();
+        root.replaceChildren();
+        const overlay = document.createElement('div'); overlay.className='wms-dialog-overlay';
+        const panel = document.createElement('section'); panel.className='wms-dialog-panel'; panel.setAttribute('role','dialog'); panel.setAttribute('aria-modal','true'); panel.setAttribute('aria-labelledby','wmsDialogTitle');
+        const head = document.createElement('div'); head.className='wms-dialog-head';
+        const icon = document.createElement('div'); icon.className='wms-dialog-icon' + (danger?' is-danger':''); icon.innerHTML='<i class="fa-solid '+(danger?'fa-trash-can':'fa-circle-question')+'"></i>';
+        const heading = document.createElement('div'); heading.className='min-w-0 flex-1';
+        const h = document.createElement('h3'); h.id='wmsDialogTitle'; h.textContent=title;
+        const p = document.createElement('p'); p.className='wms-dialog-message'; p.textContent=message;
+        heading.append(h,p);
+        const close = document.createElement('button'); close.type='button'; close.className='wms-dialog-x'; close.setAttribute('aria-label','ปิด'); close.innerHTML='&times;';
+        head.append(icon,heading,close); panel.appendChild(head);
+        let field=null;
+        if (inputValue !== undefined) { field=document.createElement('input'); field.className='wms-dialog-input'; field.type=inputType; field.value=String(inputValue??''); field.placeholder=placeholder; panel.appendChild(field); }
+        const actions=document.createElement('div'); actions.className='wms-dialog-actions';
+        const cancel=document.createElement('button'); cancel.type='button'; cancel.className='wms-dialog-btn wms-dialog-cancel'; cancel.textContent=cancelText;
+        const ok=document.createElement('button'); ok.type='button'; ok.className='wms-dialog-btn '+(danger?'wms-dialog-danger':'wms-dialog-primary'); ok.textContent=confirmText;
+        actions.append(cancel,ok); panel.appendChild(actions); overlay.appendChild(panel); root.appendChild(overlay);
+        let done=false;
+        const finish=value=>{if(done)return;done=true;document.removeEventListener('keydown',onKey);root.replaceChildren();resolve(value);};
+        const onKey=e=>{if(e.key==='Escape'){e.preventDefault();finish(inputValue!==undefined?null:false);}else if(e.key==='Enter'&&field){e.preventDefault();finish(field.value);}};
+        cancel.addEventListener('click',()=>finish(inputValue!==undefined?null:false));
+        close.addEventListener('click',()=>finish(inputValue!==undefined?null:false));
+        ok.addEventListener('click',()=>finish(field?field.value:true));
+        overlay.addEventListener('click',e=>{if(e.target===overlay)finish(inputValue!==undefined?null:false);});
+        document.addEventListener('keydown',onKey);
+        requestAnimationFrame(()=>field?field.focus():ok.focus());
+      });
+    }
+    function confirmWmsAction(message, options={}) { return showWmsDialog({...options,message}); }
+    function promptWmsValue(message, value='', options={}) { return showWmsDialog({...options,message,inputValue:value}); }
 
     function updateCurrentDateDisplay() {
       const el = document.getElementById('currentDateDisplay');
@@ -5684,11 +5743,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #F1AD6B!important;outline
       headers.forEach(h => { if (show[h] === undefined) show[h] = defaultColumnChoice(h, matchedCols); });
       pendingStockImport = { fileName, parsedRows, headers, matchedCols, file, report, rawRows, override, show };
       const el = document.getElementById('stockImportPreview');
-      const mapped = [
-        ['Item', 'item'], ['Description', 'desc'], ['Qty', 'qty'],
-        ['HU', 'hu'], ['Location', 'location'], ['LOT', 'lot']
-      ];
-      const mappingHtml = mapped.map(([label, key]) => {
+      const mappingHtml = Object.entries({item:'Item',desc:'Description',qty:'Qty',hu:'HU',location:'Location',lot:'LOT'}).map(([key,label]) => {
         const m = matchedCols[key] || {};
         const optionalMissing = key === 'hu' && !m.header;
         return `<div class="flex justify-between gap-2 py-1 border-b border-slate-100"><span class="text-slate-500">${label}${key === 'hu' ? ' (ไม่บังคับ)' : ''}</span><b class="${m.header ? 'text-emerald-700' : (optionalMissing ? 'text-slate-500' : 'text-rose-600')} text-right">${m.header ? `${m.header} (${m.colLetter})` : (optionalMissing ? 'ไม่มีในไฟล์ — ข้ามได้' : 'ไม่พบคอลัมน์')}</b></div>`;
@@ -5696,35 +5751,10 @@ button:focus-visible,a:focus-visible{outline:2px solid #F1AD6B!important;outline
       const dupHtml = report.duplicates.slice(0, 8).map(d =>
         `<div class="py-1 border-b border-amber-100">แถว ${d.rowNumber} ซ้ำกับแถว ${d.firstRow}: ${d.row.item} / ${d.row.hu || '-'} / ${d.row.location || '-'} / ${d.row.lot || '-'}</div>`
       ).join('');
-      const mapSelects = Object.entries(STOCK_FIELD_LABELS).map(([f, label]) => `
-        <label class="block"><span class="text-slate-500">${label}</span>
-          <select onchange="setImportMapping('${f}', this.value)" class="w-full px-2 py-1 border border-slate-300 rounded-lg bg-white">
-            <option value="">-- ไม่ใช้ --</option>
-            ${headers.map(h => `<option value="${escapeCellHtml(h)}" ${matchedCols[f] && matchedCols[f].header === h ? 'selected' : ''}>${escapeCellHtml(h)}</option>`).join('')}
-          </select>
-        </label>`).join('');
-      const columnChecks = headers.map((h, i) => {
-        const sample = rawRows.find(r => String(r[h] ?? '').trim() !== '');
-        const field = fieldOfHeader(h, matchedCols);
-        return `<label class="flex items-start gap-2 rounded-lg border border-slate-200 bg-white p-2 cursor-pointer">
-          <input type="checkbox" class="import-col-chk mt-0.5 w-4 h-4 accent-blue-600" ${show[h] ? 'checked' : ''} onchange="setImportColumn(${i}, this.checked)" />
-          <span class="min-w-0">
-            <b class="block truncate">${escapeCellHtml(h)}</b>
-            <span class="block truncate text-slate-500">${escapeCellHtml(sample ? cellToText(sample[h]) : '-')}</span>
-            ${field ? `<span class="text-emerald-700">= ${STOCK_FIELD_LABELS[field]}</span>` : ''}
-          </span>
-        </label>`;
-      }).join('');
       el.innerHTML = `
-        <div class="rounded-lg border border-blue-200 bg-blue-50/50 p-2 text-xs mb-3">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-            <b>เลือกข้อมูลจากไฟล์ที่จะแสดงในตารางสต็อก</b>
-            <span><button type="button" onclick="setAllImportColumns(true)" class="underline text-blue-700 font-bold mr-2">เลือกทั้งหมด</button><button type="button" onclick="setAllImportColumns(false)" class="underline text-slate-600">ไม่เลือกเลย</button></span>
-          </div>
-          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-72 overflow-auto">${columnChecks}</div>
-          <details class="mt-2"><summary class="cursor-pointer font-bold text-blue-800">แก้การจับคู่คอลัมน์</summary>
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-2">${mapSelects}</div>
-          </details>
+        <div class="rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-xs mb-3 flex flex-wrap items-center justify-between gap-3">
+          <div class="min-w-0"><b class="block text-indigo-950"><i class="fa-solid fa-sliders mr-1"></i>ตั้งค่าหัวคอลัมน์และการแสดงผล</b><span class="text-indigo-800">จัดการชื่อคอลัมน์ การจับคู่ แสดง/ซ่อน และลำดับ ได้จากระบบหลังบ้านในจุดเดียว</span></div>
+          <button type="button" onclick="openBackendModal('dataSource','inventory')" class="shrink-0 px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold"><i class="fa-solid fa-gear mr-1"></i>เปิดตั้งค่าคอลัมน์</button>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div class="font-extrabold text-slate-900"><i class="fa-solid fa-clipboard-check text-blue-600 mr-1"></i>ตรวจสอบไฟล์ก่อนนำเข้า</div>
@@ -7222,8 +7252,8 @@ button:focus-visible,a:focus-visible{outline:2px solid #F1AD6B!important;outline
       });
     }
 
-    function clearBackendAuditLog() {
-      if (!confirm('ยืนยันล้างประวัติการทำงานทั้งหมด?')) return;
+    async function clearBackendAuditLog() {
+      if (!await confirmWmsAction('ยืนยันล้างประวัติการทำงานทั้งหมด?', {title:'ล้างประวัติการทำงาน',confirmText:'ล้างประวัติ',danger:true})) return;
       appState.auditLog = []; saveDB(); renderBackendAuditLog(); showToast('ล้างประวัติเรียบร้อย', 'success');
     }
 
@@ -7231,8 +7261,8 @@ button:focus-visible,a:focus-visible{outline:2px solid #F1AD6B!important;outline
     function getSupplierRows(){const m=new Map(Object.entries(MASTER_BP_MAP).map(([code,name])=>[code,{code,name}]));(appState.suppliers||[]).forEach(x=>{if(x?.code&&x?.name)m.set(String(x.code).trim().toUpperCase(),{code:String(x.code).trim().toUpperCase(),name:String(x.name).trim()});});return [...m.values()].sort((a,b)=>a.code.localeCompare(b.code));}
     function renderSupplierMaster(){const body=document.getElementById('supplierMasterBody');if(!body)return;const q=(document.getElementById('supplierSearchInput')?.value||'').toLowerCase().trim();const all=getSupplierRows();const rows=all.filter(x=>!q||x.code.toLowerCase().includes(q)||x.name.toLowerCase().includes(q));document.getElementById('supplierCountLabel').textContent=`แสดง ${rows.length} / ${all.length} รายชื่อ`;body.innerHTML=rows.map(x=>`<tr><td class="p-3 font-mono font-bold">${supplierText(x.code)}</td><td class="p-3">${supplierText(x.name)}</td><td class="p-3 text-center"><button onclick="editSupplierMaster('${encodeURIComponent(x.code).replace(/'/g, '%27')}')" class="text-amber-700 font-bold mr-3">แก้ไข</button><button onclick="deleteSupplierMaster('${encodeURIComponent(x.code).replace(/'/g, '%27')}')" class="text-rose-600 font-bold">ลบ</button></td></tr>`).join('')||'<tr><td colspan="3" class="p-5 text-center text-slate-400">ไม่พบรายชื่อ</td></tr>';}
     function addSupplierMaster(){const code=document.getElementById('supplierCodeInput').value.trim().toUpperCase(),name=document.getElementById('supplierNameInput').value.trim();if(!code||!name){showToast('กรุณากรอกรหัสซัพและชื่อบริษัท','warning');return;}appState.suppliers=appState.suppliers||[];const i=appState.suppliers.findIndex(x=>String(x.code).toUpperCase()===code);if(i>=0)appState.suppliers[i]={code,name};else appState.suppliers.push({code,name});document.getElementById('supplierCodeInput').value='';document.getElementById('supplierNameInput').value='';saveDB();renderSupplierMaster();refreshAllViews();showToast('บันทึกรายชื่อแล้ว','success');}
-    function editSupplierMaster(v){const code=decodeURIComponent(v),row=getSupplierRows().find(x=>x.code===code);if(!row)return;const name=prompt('แก้ไขชื่อซัพพลายเออร์',row.name);if(name===null||!name.trim())return;appState.suppliers=appState.suppliers||[];const i=appState.suppliers.findIndex(x=>String(x.code).toUpperCase()===code);if(i>=0)appState.suppliers[i].name=name.trim();else appState.suppliers.push({code,name:name.trim()});saveDB();renderSupplierMaster();refreshAllViews();}
-    function deleteSupplierMaster(v){const code=decodeURIComponent(v);if(MASTER_BP_MAP[code]){showToast('รายชื่อ Master BP เดิมลบไม่ได้ แต่แก้ไขชื่อได้','warning');return;}if(!confirm('ยืนยันลบ '+code+' ?'))return;appState.suppliers=(appState.suppliers||[]).filter(x=>String(x.code).toUpperCase()!==code);saveDB();renderSupplierMaster();refreshAllViews();}
+    async function editSupplierMaster(v){const code=decodeURIComponent(v),row=getSupplierRows().find(x=>x.code===code);if(!row)return;const name=await promptWmsValue('แก้ไขชื่อซัพพลายเออร์',row.name,{title:'แก้ไขข้อมูลซัพพลายเออร์',placeholder:'ชื่อบริษัท'});if(name===null||!name.trim())return;appState.suppliers=appState.suppliers||[];const i=appState.suppliers.findIndex(x=>String(x.code).toUpperCase()===code);if(i>=0)appState.suppliers[i].name=name.trim();else appState.suppliers.push({code,name:name.trim()});saveDB();renderSupplierMaster();refreshAllViews();showToast('แก้ไขชื่อซัพพลายเออร์แล้ว','success');}
+    async function deleteSupplierMaster(v){const code=decodeURIComponent(v);if(MASTER_BP_MAP[code]){showToast('รายชื่อ Master BP เดิมลบไม่ได้ แต่แก้ไขชื่อได้','warning');return;}if(!await confirmWmsAction('ยืนยันลบ '+code+' ?', {title:'ลบซัพพลายเออร์',confirmText:'ลบรายการ',danger:true}))return;appState.suppliers=(appState.suppliers||[]).filter(x=>String(x.code).toUpperCase()!==code);saveDB();renderSupplierMaster();refreshAllViews();showToast('ลบซัพพลายเออร์แล้ว','success');}
     function importSupplierMaster(ev){const file=ev.target.files[0];if(!file)return;const fr=new FileReader();fr.onload=e=>{try{const wb=XLSX.read(e.target.result,{type:'array'}),data=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});appState.suppliers=appState.suppliers||[];let n=0;data.forEach(r=>{const ks=Object.keys(r),ck=ks.find(k=>/code|bp|supplier|vendor|รหัส/i.test(k))||ks[0],nk=ks.find(k=>/name|company|supplier|vendor|ชื่อ|บริษัท/i.test(k)&&k!==ck)||ks[1],code=String(r[ck]||'').trim().toUpperCase(),name=String(r[nk]||'').trim();if(code&&name){const i=appState.suppliers.findIndex(x=>String(x.code).toUpperCase()===code);if(i>=0)appState.suppliers[i]={code,name};else appState.suppliers.push({code,name});n++;}});saveDB();renderSupplierMaster();refreshAllViews();showToast(`นำเข้า ${n} รายชื่อแล้ว`,'success');}catch(err){showToast('อ่านไฟล์ไม่สำเร็จ ตรวจสอบคอลัมน์รหัสและชื่อ','error');}};fr.readAsArrayBuffer(file);ev.target.value='';}
     function exportSupplierMaster(){const ws=XLSX.utils.json_to_sheet(getSupplierRows().map(x=>({'Supplier Code':x.code,'Supplier Name':x.name}))),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Suppliers');XLSX.writeFile(wb,'SmartWMS_Supplier_Master.xlsx');}
 
@@ -7401,13 +7431,14 @@ button:focus-visible,a:focus-visible{outline:2px solid #F1AD6B!important;outline
       showToast(`เพิ่มคอลัมน์ "${label}" แล้ว`, 'success');
     }
 
-    function deleteCustomColumn() {
+    async function deleteCustomColumn() {
       const key = document.getElementById('backendDeleteColumnSelect').value;
       const cols = getBackendColumnConfig();
       const idx = cols.findIndex(c => c.key === key);
-      if (idx < 0 || !confirm(`ลบคอลัมน์ "${cols[idx].label}" ออกจากตาราง?`)) return;
+      if (idx < 0 || !await confirmWmsAction(`ลบคอลัมน์ "${cols[idx].label}" ออกจากตาราง?`, {title:'ลบคอลัมน์',confirmText:'ลบคอลัมน์',danger:true})) return;
       cols.splice(idx, 1);
       saveDB(); refreshAllViews(); renderBackendEditorTable();
+      showToast('ลบคอลัมน์แล้ว','success');
     }
 
     function renderBackendMappingTable() {
