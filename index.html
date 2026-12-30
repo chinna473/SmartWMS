@@ -1319,18 +1319,14 @@ input:focus,select:focus,textarea:focus{
 </div>
 <div id="stockImportPreview" class="hidden mt-4 rounded-xl border border-slate-200 bg-white p-3"></div>
 </div>
-<!-- Snapshot History Manager -->
-<div class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
-<div>
-<div class="flex items-center justify-between mb-2">
-<h3 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-<i class="fa-solid fa-clock-rotate-left text-indigo-600"></i>
-                ประวัติ Snapshot สต็อค
-              </h3>
-<span class="text-xs font-bold bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full" id="snapshotTotalBadge">1 รายการ</span>
+<!-- Compact Snapshot History -->
+<div class="glass-card rounded-xl px-3 py-2.5 flex items-center justify-between gap-3 flex-wrap max-w-full sm:max-w-xl mb-3">
+<div class="flex items-center gap-2 min-w-0">
+<span class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0"><i class="fa-solid fa-clock-rotate-left text-sm"></i></span>
+<div class="min-w-0"><div class="text-xs font-bold text-slate-800">ประวัติ Snapshot</div><div class="text-[10px] text-slate-500">เลือกชุดข้อมูลสต็อคที่ต้องการใช้งาน</div></div>
+<span class="text-[10px] font-bold bg-indigo-100 text-indigo-700 px-2 py-1 rounded-full shrink-0" id="snapshotTotalBadge">1 รายการ</span>
 </div>
-<div class="space-y-2 max-h-36 overflow-y-auto pr-1" id="snapshotListContainer"></div>
-</div>
+<div class="space-y-1.5 w-full" id="snapshotListContainer"></div>
 </div>
 </div>
 <!-- Stock Filter, Search & Table -->
@@ -1771,7 +1767,6 @@ input:focus,select:focus,textarea:focus{
 <button class="btab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-xs cursor-pointer flex items-center gap-1.5" id="btab-overview" onclick="switchBackendTab('overview')"><i class="fa-solid fa-gauge-high"></i><span>ภาพรวมระบบ</span></button>
 <button class="btab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-700 hover:bg-slate-200 cursor-pointer flex items-center gap-1.5" id="btab-suppliers" onclick="switchBackendTab('suppliers')"><i class="fa-solid fa-truck-field"></i><span>ทะเบียนซัพพลายเออร์</span></button>
 <button class="btab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-700 hover:bg-slate-200 cursor-pointer flex items-center gap-1.5" id="btab-import" onclick="switchBackendTab('import')"><i class="fa-solid fa-file-import"></i><span>นำเข้าไฟล์ 1302 / 1359 / แผนรับ</span></button>
-<button class="btab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-700 hover:bg-slate-200 cursor-pointer flex items-center gap-1.5" id="btab-snapshots" onclick="switchBackendTab('snapshots')"><i class="fa-solid fa-clock-rotate-left"></i><span>ประวัติ Snapshot สต็อค</span></button>
 <button class="btab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-700 hover:bg-slate-200 cursor-pointer flex items-center gap-1.5" id="btab-audit" onclick="switchBackendTab('audit')"><i class="fa-solid fa-clock-rotate-left"></i><span>ประวัติการทำงาน</span></button>
 <button class="btab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-xs cursor-pointer flex items-center gap-1.5" id="btab-dataSource" onclick="switchBackendTab('dataSource')">
 <i class="fa-solid fa-table-columns"></i>
@@ -1857,10 +1852,7 @@ input:focus,select:focus,textarea:focus{
 <div class="rounded-xl border-2 border-emerald-200 bg-emerald-50 p-4 space-y-3"><div class="font-extrabold text-emerald-950">แผนรับเข้า (Inbound Plan)</div><p class="text-xs text-slate-600">เลือกคลังปลายทาง แล้วใช้ปุ่มโหลดแผนรับเข้า</p><select id="backendInboundTarget" class="w-full sm:max-w-xs rounded-lg border border-emerald-300 bg-white px-3 py-2 text-sm"><option value="packaging">1302 • คลังบรรจุภัณฑ์</option><option value="consumables">1359 • คลังวัสดุสิ้นเปลือง</option></select><div id="backendInboundUploadSlot"></div></div>
 <div id="backendStockUploadSlot"></div>
 </div>
-<div class="bpanel hidden space-y-4" id="bpanel-snapshots">
-  <div class="rounded-xl bg-slate-900 text-white p-4"><div class="font-extrabold text-base"><i class="fa-solid fa-clock-rotate-left text-sky-300 mr-2"></i>ประวัติ Snapshot สต็อค</div><p class="text-xs text-slate-300 mt-1">ดู เลือกใช้งาน และลบชุดข้อมูล Snapshot ของคลังที่กำลังเลือกอยู่</p></div>
-  <div id="backendSnapshotHistorySlot"></div>
-</div><!-- BACKEND AUDIT LOG -->
+<!-- BACKEND AUDIT LOG -->
 <div class="bpanel hidden space-y-3" id="bpanel-audit"><div class="flex flex-wrap items-center justify-between gap-2"><div><div class="font-bold text-sm">ประวัติการทำงานในระบบ</div><div class="text-xs text-slate-500">บันทึกเหตุการณ์สำคัญ เช่น นำเข้าสต็อก บันทึกใบเบิก และจ่ายสินค้า</div></div><button onclick="clearBackendAuditLog()" class="px-3 py-2 rounded-lg bg-rose-50 text-rose-700 text-xs font-bold hover:bg-rose-100"><i class="fa-solid fa-trash-can mr-1"></i>ล้างประวัติ</button></div><div class="overflow-x-auto border border-slate-200 rounded-xl"><table class="w-full text-xs"><thead class="bg-slate-800 text-white"><tr><th class="text-left p-2.5">วันเวลา</th><th class="text-left p-2.5">กิจกรรม</th><th class="text-left p-2.5">รายละเอียด</th><th class="text-left p-2.5">สถานะ</th></tr></thead><tbody id="backendAuditBody"><tr><td colspan="4" class="p-6 text-center text-slate-400">ยังไม่มีประวัติ</td></tr></tbody></table></div></div>
 <!-- TAB 1: DATA SOURCE LINEAGE & COLUMN ORDER -->
 <div class="bpanel space-y-4" id="bpanel-dataSource">
@@ -7456,7 +7448,6 @@ input:focus,select:focus,textarea:focus{
       }
 
       if (tab === 'menu' && window.wmsMenuRenderSettings) window.wmsMenuRenderSettings();
-      if (tab === 'snapshots' && typeof renderSnapshotList === 'function') renderSnapshotList();
       if (tab === 'suppliers') renderSupplierMaster();
       if (tab === 'overview') renderBackendOverview();
       if (tab === 'audit') renderBackendAuditLog();
@@ -7478,10 +7469,6 @@ input:focus,select:focus,textarea:focus{
       const stockCard = stockInput && stockInput.closest('.glass-card');
       const stockSlot = document.getElementById('backendStockUploadSlot');
       if (stockCard && stockSlot && stockCard.parentElement !== stockSlot) { stockSlot.appendChild(stockCard); stockCard.classList.remove('hidden'); }
-      const snapshotList = document.getElementById('snapshotListContainer');
-      const snapshotCard = snapshotList && snapshotList.closest('.glass-card');
-      const snapshotSlot = document.getElementById('backendSnapshotHistorySlot');
-      if (snapshotCard && snapshotSlot && snapshotCard.parentElement !== snapshotSlot) { snapshotSlot.appendChild(snapshotCard); snapshotCard.classList.remove('hidden'); snapshotCard.classList.add('w-full'); }
       const inboundInput = document.getElementById('inboundFileUpload');
       const inboundLabel = inboundInput && inboundInput.closest('label');
       const inboundSlot = document.getElementById('backendInboundUploadSlot');
