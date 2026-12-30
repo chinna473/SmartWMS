@@ -1736,7 +1736,11 @@ html[data-wms-theme="dark"] .view-section .bg-blue-600,html[data-wms-theme="dark
   <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
     <div class="font-bold text-base text-slate-900">เลือกรูปแบบหน้าจอ SmartWMS</div>
     <p class="text-xs text-slate-600 mt-1">เลือกธีมเพื่อเปลี่ยนสีและบรรยากาศของระบบ โดยไม่เปลี่ยนข้อมูลคลังหรือขั้นตอนการทำงาน</p>
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 mt-4">
+      <button type="button" class="wms-theme-choice text-left rounded-xl border-2 p-3 bg-white" data-theme-choice="original" onclick="applyWmsTheme('original')">
+        <div class="h-16 rounded-lg overflow-hidden flex border border-slate-200"><div class="w-1/3 bg-[#164e63]"></div><div class="flex-1 bg-[#f4f7fb] p-2"><div class="h-2 w-3/4 rounded bg-[#176b87]"></div><div class="mt-2 h-5 rounded bg-white border border-slate-200"></div></div></div>
+        <div class="font-bold text-sm text-slate-900 mt-3">0. รูปแบบตั้งต้นเดิม</div><div class="text-xs text-slate-500 mt-1">คืนหน้าตาระบบเดิมก่อนเพิ่มธีมใหม่</div><div class="wms-theme-status text-xs font-bold mt-2 text-slate-400">เลือกใช้ได้</div>
+      </button>
       <button type="button" class="wms-theme-choice text-left rounded-xl border-2 p-3 bg-white" data-theme-choice="enterprise" onclick="applyWmsTheme('enterprise')">
         <div class="h-16 rounded-lg overflow-hidden flex border border-slate-200"><div class="w-1/3 bg-[#12344b]"></div><div class="flex-1 bg-[#f5f7fa] p-2"><div class="h-2 w-3/4 rounded bg-[#e9a45b]"></div><div class="mt-2 h-5 rounded bg-white border border-slate-200"></div></div></div>
         <div class="font-bold text-sm text-slate-900 mt-3">1. Modern Enterprise</div><div class="text-xs text-slate-500 mt-1">กรมท่า • ขาว • ส้ม เหมาะกับงานองค์กร</div><div class="wms-theme-status text-xs font-bold mt-2 text-slate-400">เลือกใช้ได้</div>
@@ -1752,7 +1756,7 @@ html[data-wms-theme="dark"] .view-section .bg-blue-600,html[data-wms-theme="dark
     </div>
     <div class="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white border border-slate-200 p-3">
       <div><div class="text-xs text-slate-500">รูปแบบที่กำลังใช้งาน</div><div id="wmsThemeCurrent" class="font-bold text-sm text-slate-900">Modern Enterprise</div><div class="text-[11px] text-slate-500">บันทึกการเลือกไว้ในเบราว์เซอร์เครื่องนี้</div></div>
-      <button type="button" onclick="applyWmsTheme('enterprise')" class="rounded-lg bg-slate-800 text-white text-xs font-bold px-3 py-2">คืนค่าเริ่มต้น</button>
+      <button type="button" onclick="applyWmsTheme('original')" class="rounded-lg bg-slate-800 text-white text-xs font-bold px-3 py-2">คืนรูปแบบตั้งต้นเดิม</button>
     </div>
   </div>
 </div>
@@ -8251,10 +8255,10 @@ document.addEventListener('keydown',event=>{if(event.key==='Escape')closeInvento
 <script>window.__CF$cv$params={r:'a70d60ffef89430b',t:'MTc5ODQyNzQ5OQ==',u:'01a2baa1def877209574b2f09d626c72',ut:'CldU3-hhQ_w3PnLKHsligsvEXD6eIYNfg0eAreVjyrMjmLS4ymuQzKgY9DvBksbN4a9JfXBZWpyMDGpXgn56PjCYad2Je22bMZkym4WC4cYg44-lwZzqgG2Eka-Q2K6WAJ1giqz3Ssnjy5Dp1-j8DkCxPHV-Ugj56wDbhdX50vBiqqsKhXgn8-aXUN_WpexfNQ',i:60};(function(){if(!document.body)return;var l=window.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/precursor/main.js?ray=a70d60ffef89430b',s=document.createElement('script');s.src=o?new URL(u,o).href:u;document.head.appendChild(s);})();</script><div id="wmsCloudStatus" style="position:fixed;right:14px;bottom:14px;z-index:9998;background:#fff;border:1px solid #cbd5e1;border-radius:999px;padding:8px 12px;font-size:11px;font-weight:700;color:#b45309;box-shadow:0 4px 18px #0f172a18">กำลังตรวจสอบฐานข้อมูลกลาง...</div>
 <script>window.__CF$cv$params={r:'a716e74efb927ca3',t:'MTc5ODUyNzM3Mg==',u:'01a2c095d03c73c38830744decada61d',ut:'CnxFcrk83XXTPYyrY42IomH7xfYbG1RdVnNzEItBhhgmfx-ZjBFfRPqv83DLaZ0mpoTu8__SsvupQh-Gy8DtKIApYoTRHk6LWqKBqjmNabqdOAmCYjmt7AQZxiujzhdmWpT6YeWob628AWpRnjdFAnWRxT6mjSvp1O2XqyLwqPFUj_jCaV_nGO--u2IOy-cygA',i:60};(function(){if(!document.body)return;var l=window.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/precursor/main.js?ray=a716e74efb927ca3',s=document.createElement('script');s.src=o?new URL(u,o).href:u;document.head.appendChild(s);})();</script><script id="smartwms-theme-selector-v1-js">
 (function(){
- const labels={enterprise:'Modern Enterprise',minimal:'Minimal Dashboard',dark:'Premium Dark'};
+ const labels={original:'รูปแบบตั้งต้นเดิม',enterprise:'Modern Enterprise',minimal:'Minimal Dashboard',dark:'Premium Dark'};
  window.applyWmsTheme=function(theme){
-  if(!labels[theme])theme='enterprise';
-  document.documentElement.setAttribute('data-wms-theme',theme);
+  if(!labels[theme])theme='original';
+  if(theme==='original')document.documentElement.removeAttribute('data-wms-theme');else document.documentElement.setAttribute('data-wms-theme',theme);
   try{localStorage.setItem('smartwms.uiTheme.v1',theme)}catch(e){}
   const current=document.getElementById('wmsThemeCurrent');if(current)current.textContent=labels[theme];
   document.querySelectorAll('[data-theme-choice]').forEach(function(btn){
@@ -8264,7 +8268,7 @@ document.addEventListener('keydown',event=>{if(event.key==='Escape')closeInvento
    if(status){status.textContent=selected?'กำลังใช้งาน':'เลือกใช้ได้';status.className='wms-theme-status text-xs font-bold mt-2 '+(selected?'text-emerald-700':'text-slate-400');}
   });
  };
- function initTheme(){let theme='enterprise';try{theme=localStorage.getItem('smartwms.uiTheme.v1')||theme}catch(e){}window.applyWmsTheme(theme);}
+ function initTheme(){let theme='original';try{theme=localStorage.getItem('smartwms.uiTheme.v1')||theme}catch(e){}window.applyWmsTheme(theme);}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initTheme);else initTheme();
 })();
 </script>
