@@ -5225,6 +5225,9 @@ body { font-size:14px; line-height:1.5; }
         }
       };
       saveQueue = saveQueue.then(persist, persist);
+      // Many UI actions intentionally fire-and-forget; mark the rejection handled
+      // to avoid browser-level unhandledrejection noise. Awaiting callers still receive it.
+      saveQueue.catch(() => {});
       return saveQueue;
     }
 
