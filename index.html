@@ -955,7 +955,7 @@ input:focus,select:focus,textarea:focus{
   .glass-card{box-shadow:none!important}
 }
 </style>
-</head>
+\n<style id="smartwms-snapshot-popover-layout">\n/* Snapshot history floats over the spare area and does not increase the stock panel row height. */\n#view-inventory .wms-snapshot-mini{position:relative;align-self:start;justify-self:start;z-index:20;margin:0!important;min-width:0}\n#view-inventory .wms-snapshot-mini[open]>div{position:absolute;top:calc(100% + 6px);right:0;z-index:60;width:min(320px,calc(100vw - 32px));max-width:calc(100vw - 32px);max-height: min(60vh,420px);overflow:auto;box-shadow:0 12px 30px rgba(15,23,42,.16)}\n#view-inventory .wms-snapshot-mini summary{white-space:nowrap}\n@media(max-width:1023px){#view-inventory .wms-snapshot-mini[open]>div{left:0;right:auto}}\n</style>\n</head>
 <body class="min-h-screen flex flex-col select-none sm:select-auto">
 
 <div id="wmsCloudAuthGate" style="display:none;position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.78);backdrop-filter:blur(5px);align-items:center;justify-content:center;padding:18px">
@@ -1320,7 +1320,7 @@ input:focus,select:focus,textarea:focus{
 <div id="stockImportPreview" class="hidden mt-4 rounded-xl border border-slate-200 bg-white p-3"></div>
 </div>
 <!-- Compact Snapshot History -->
-<details class="wms-snapshot-mini mb-2">
+<details class="wms-snapshot-mini">
 <summary class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 shadow-sm cursor-pointer hover:border-indigo-300 hover:text-indigo-700">
 <i class="fa-solid fa-clock-rotate-left text-indigo-500"></i>
 <span>ประวัติ Snapshot</span>
