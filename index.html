@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
-<meta content="#0f172a" name="theme-color"/>
+<meta content="#102c43" name="theme-color"/>
 <meta content="yes" name="mobile-web-app-capable"/>
 <meta content="yes" name="apple-mobile-web-app-capable"/>
 <meta content="black-translucent" name="apple-mobile-web-app-status-bar-style"/>
@@ -845,6 +845,107 @@ html[data-wms-theme="dark"] input,html[data-wms-theme="dark"] select,html[data-w
 html[data-wms-theme="dark"] .view-section .bg-blue-600,html[data-wms-theme="dark"] #desktopTopNav .nav-btn.bg-blue-600{background:#d58b3d!important;color:#111827!important}
 .wms-theme-choice{border-color:#dce3ea;transition:border-color .15s,box-shadow .15s}
 .wms-theme-choice.is-selected{border-color:#16866b;box-shadow:0 0 0 3px #16866b20}
+</style>
+
+<style id="smartwms-premium-ui-polish-v1">
+/* SmartWMS visual refinement: consistent spacing, navigation and icon rhythm */
+:root{
+  --wms-ink:#172b43;--wms-muted:#64748b;--wms-line:#e2e8f0;
+  --wms-accent:#16749a;--wms-accent-soft:#e8f4f9;
+  --wms-radius:16px;
+}
+html{scroll-behavior:smooth}
+body{letter-spacing:.005em}
+button,a,input,select,textarea{ -webkit-tap-highlight-color:transparent }
+button{transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease,transform .16s ease}
+button:active{transform:translateY(1px)}
+button:disabled{cursor:not-allowed;transform:none}
+.glass-card,.today-highlight-card{border-radius:var(--wms-radius)!important}
+.glass-card{box-shadow:0 3px 14px rgba(15,35,55,.045)!important;border-color:#e3eaf1!important}
+.glass-card:hover{border-color:#d4e0ea!important}
+header{box-shadow:0 5px 20px rgba(8,27,45,.12)!important}
+header h1{letter-spacing:-.025em}
+#desktopTopNav{background:#102c43!important;border-top:1px solid rgba(255,255,255,.10)!important}
+#desktopTopNav>div{
+  flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;
+  scrollbar-width:thin;scrollbar-color:#49647a transparent;
+  gap:5px!important;padding-top:9px!important;padding-bottom:9px!important;
+}
+#desktopTopNav .nav-btn{
+  min-height:42px;flex:0 0 auto;white-space:nowrap;
+  padding:9px 13px!important;border:1px solid transparent!important;
+  border-radius:12px!important;color:#c9d6e2!important;
+  background:transparent!important;font-weight:600!important;
+}
+#desktopTopNav .nav-btn:hover{background:rgba(255,255,255,.09)!important;color:#fff!important}
+#desktopTopNav .nav-btn.bg-blue-600,
+#desktopTopNav .nav-btn[aria-current="page"]{
+  color:#fff!important;background:linear-gradient(135deg,#16749a,#1b8bb0)!important;
+  border-color:rgba(255,255,255,.12)!important;box-shadow:0 4px 12px rgba(5,100,140,.25)!important;
+}
+.nav-btn>i{font-size:15px!important;width:18px!important;opacity:.95}
+#desktopTopNav .nav-btn>span:not([id]){font-size:12px}
+#desktopTopNav .nav-btn [id^="badge-"]{margin-left:1px}
+nav.lg\\:hidden.mobile-bottom-nav{
+  background:rgba(255,255,255,.96)!important;
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border-color:#e2e8f0!important;
+}
+nav.lg\\:hidden.mobile-bottom-nav .mnav-btn{
+  min-height:58px;gap:4px!important;color:#718096!important;
+  border-radius:12px;margin:3px 2px;padding:5px 3px!important;
+  transition:color .16s ease,background .16s ease;
+}
+nav.lg\\:hidden.mobile-bottom-nav .mnav-btn>i{
+  width:25px;height:25px;font-size:17px!important;
+  display:grid;place-items:center;border-radius:9px;
+}
+nav.lg\\:hidden.mobile-bottom-nav .mnav-btn>span{
+  font-size:10px!important;line-height:1.2;font-weight:600;
+}
+nav.lg\\:hidden.mobile-bottom-nav .mnav-btn.text-blue-600,
+nav.lg\\:hidden.mobile-bottom-nav .mnav-btn[aria-current="page"]{
+  color:#126b91!important;background:#eaf5fa!important;
+}
+nav.lg\\:hidden.mobile-bottom-nav .mnav-btn.text-blue-600>i{
+  background:#d6edf6;color:#126b91;
+}
+#warehouseSwitcher{border-color:#dce6ee!important;box-shadow:0 5px 18px rgba(18,49,72,.045)}
+#warehouseSwitcher h2{letter-spacing:-.01em}
+input:not([type="checkbox"]):not([type="radio"]),select,textarea{
+  border-radius:10px;
+}
+input:focus,select:focus,textarea:focus{
+  outline:none;box-shadow:0 0 0 3px rgba(22,116,154,.12)!important;border-color:#3994b5!important;
+}
+.view-section h2{letter-spacing:-.02em}
+.view-section .glass-card button{border-radius:10px}
+.view-section table thead th{position:sticky;top:0;z-index:2}
+.fa-solid,.fa-regular,.fa-brands{font-synthesis:none}
+#installAppBtn{border-radius:11px!important;box-shadow:0 3px 9px rgba(37,99,235,.18)}
+#wmsAdminBtn,#backendOpenBtn{border-radius:11px!important}
+@media(min-width:1024px){
+  main{padding-top:22px!important;padding-bottom:30px!important}
+  #desktopTopNav>div{padding-left:max(24px,calc((100vw - 1440px)/2 + 24px))!important;padding-right:max(24px,calc((100vw - 1440px)/2 + 24px))!important}
+}
+@media(max-width:1023px){
+  nav.lg\\:hidden.mobile-bottom-nav>div{gap:2px!important}
+}
+@media(max-width:640px){
+  header{box-shadow:0 3px 14px rgba(8,27,45,.10)!important}
+  header h1{font-size:15px!important}
+  #warehouseSwitcher{padding:12px!important}
+  .view-section .glass-card{border-radius:14px!important}
+  nav.lg\\:hidden.mobile-bottom-nav{padding-left:2px;padding-right:2px}
+  nav.lg\\:hidden.mobile-bottom-nav .mnav-btn{min-width:66px!important;flex:0 0 66px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+@media print{
+  header,#desktopTopNav,nav.lg\\:hidden.mobile-bottom-nav{display:none!important}
+  .glass-card{box-shadow:none!important}
+}
 </style>
 </head>
 <body class="min-h-screen flex flex-col select-none sm:select-auto">
