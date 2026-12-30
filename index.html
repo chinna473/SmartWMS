@@ -814,6 +814,14 @@ button:focus-visible,a:focus-visible{outline:2px solid #F1AD6B!important;outline
 @keyframes wmsFadeIn{from{opacity:0}to{opacity:1}}@keyframes wmsDialogIn{from{opacity:0;transform:translateY(9px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:640px){#toastContainer{top:10px;right:10px;width:calc(100vw - 20px)}.wms-dialog-panel{padding:18px;border-radius:18px}.wms-dialog-actions{display:grid;grid-template-columns:1fr 1fr}.wms-dialog-btn{padding:12px 9px}}
 @media(prefers-reduced-motion:reduce){.wms-toast,.wms-dialog-overlay,.wms-dialog-panel{animation:none!important;transition:none!important}}
+/* Compact top notification: unobtrusive status popup */
+#toastContainer{top:calc(12px + env(safe-area-inset-top,0px))!important;right:12px!important;left:auto!important;width:min(330px,calc(100vw - 24px))!important;gap:6px!important}
+.wms-toast{gap:8px!important;padding:8px 10px!important;border-radius:11px!important;font-size:11px!important;box-shadow:0 6px 20px rgba(15,35,55,.16)!important}
+.wms-toast>i{font-size:15px!important}
+.wms-toast-label{font-size:10px!important;margin-bottom:1px!important}
+.wms-toast-message{font-size:11px!important;line-height:1.35!important}
+.wms-toast-close{font-size:18px!important;padding:1px 3px!important}
+@media(max-width:640px){#toastContainer{top:calc(8px + env(safe-area-inset-top,0px))!important;right:8px!important;width:min(310px,calc(100vw - 16px))!important}}
 </style>
 <style id="smartwms-theme-selector-v1">
 html[data-wms-theme="enterprise"]{--wms-theme-bg:#f1f3f5;--wms-theme-primary:#123b56}
@@ -1763,6 +1771,7 @@ input:focus,select:focus,textarea:focus{
 <button class="btab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-xs cursor-pointer flex items-center gap-1.5" id="btab-overview" onclick="switchBackendTab('overview')"><i class="fa-solid fa-gauge-high"></i><span>ภาพรวมระบบ</span></button>
 <button class="btab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-700 hover:bg-slate-200 cursor-pointer flex items-center gap-1.5" id="btab-suppliers" onclick="switchBackendTab('suppliers')"><i class="fa-solid fa-truck-field"></i><span>ทะเบียนซัพพลายเออร์</span></button>
 <button class="btab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-700 hover:bg-slate-200 cursor-pointer flex items-center gap-1.5" id="btab-import" onclick="switchBackendTab('import')"><i class="fa-solid fa-file-import"></i><span>นำเข้าไฟล์ 1302 / 1359 / แผนรับ</span></button>
+<button class="btab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-700 hover:bg-slate-200 cursor-pointer flex items-center gap-1.5" id="btab-snapshots" onclick="switchBackendTab('snapshots')"><i class="fa-solid fa-clock-rotate-left"></i><span>ประวัติ Snapshot สต็อค</span></button>
 <button class="btab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-700 hover:bg-slate-200 cursor-pointer flex items-center gap-1.5" id="btab-audit" onclick="switchBackendTab('audit')"><i class="fa-solid fa-clock-rotate-left"></i><span>ประวัติการทำงาน</span></button>
 <button class="btab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-xs cursor-pointer flex items-center gap-1.5" id="btab-dataSource" onclick="switchBackendTab('dataSource')">
 <i class="fa-solid fa-table-columns"></i>
@@ -1847,6 +1856,10 @@ input:focus,select:focus,textarea:focus{
 </div>
 <div class="rounded-xl border-2 border-emerald-200 bg-emerald-50 p-4 space-y-3"><div class="font-extrabold text-emerald-950">แผนรับเข้า (Inbound Plan)</div><p class="text-xs text-slate-600">เลือกคลังปลายทาง แล้วใช้ปุ่มโหลดแผนรับเข้า</p><select id="backendInboundTarget" class="w-full sm:max-w-xs rounded-lg border border-emerald-300 bg-white px-3 py-2 text-sm"><option value="packaging">1302 • คลังบรรจุภัณฑ์</option><option value="consumables">1359 • คลังวัสดุสิ้นเปลือง</option></select><div id="backendInboundUploadSlot"></div></div>
 <div id="backendStockUploadSlot"></div>
+</div>
+<div class="bpanel hidden space-y-4" id="bpanel-snapshots">
+  <div class="rounded-xl bg-slate-900 text-white p-4"><div class="font-extrabold text-base"><i class="fa-solid fa-clock-rotate-left text-sky-300 mr-2"></i>ประวัติ Snapshot สต็อค</div><p class="text-xs text-slate-300 mt-1">ดู เลือกใช้งาน และลบชุดข้อมูล Snapshot ของคลังที่กำลังเลือกอยู่</p></div>
+  <div id="backendSnapshotHistorySlot"></div>
 </div><!-- BACKEND AUDIT LOG -->
 <div class="bpanel hidden space-y-3" id="bpanel-audit"><div class="flex flex-wrap items-center justify-between gap-2"><div><div class="font-bold text-sm">ประวัติการทำงานในระบบ</div><div class="text-xs text-slate-500">บันทึกเหตุการณ์สำคัญ เช่น นำเข้าสต็อก บันทึกใบเบิก และจ่ายสินค้า</div></div><button onclick="clearBackendAuditLog()" class="px-3 py-2 rounded-lg bg-rose-50 text-rose-700 text-xs font-bold hover:bg-rose-100"><i class="fa-solid fa-trash-can mr-1"></i>ล้างประวัติ</button></div><div class="overflow-x-auto border border-slate-200 rounded-xl"><table class="w-full text-xs"><thead class="bg-slate-800 text-white"><tr><th class="text-left p-2.5">วันเวลา</th><th class="text-left p-2.5">กิจกรรม</th><th class="text-left p-2.5">รายละเอียด</th><th class="text-left p-2.5">สถานะ</th></tr></thead><tbody id="backendAuditBody"><tr><td colspan="4" class="p-6 text-center text-slate-400">ยังไม่มีประวัติ</td></tr></tbody></table></div></div>
 <!-- TAB 1: DATA SOURCE LINEAGE & COLUMN ORDER -->
@@ -5105,10 +5118,15 @@ input:focus,select:focus,textarea:focus{
           p_source: 'smartwms-two-warehouse-html'
         });
         if (error) {
-          if (String(error.message || '').includes('WMS_STATE_CONFLICT')) {
+          const errorMessage = String(error.message || 'unknown error');
+          if (errorMessage.includes('WMS_STATE_CONFLICT')) {
             setWmsCloudStatus('พบข้อมูลเปลี่ยนจากเครื่องอื่น กรุณารีเฟรชก่อนบันทึก', false);
+          } else if (/statement timeout|canceling statement/i.test(errorMessage)) {
+            setWmsCloudStatus('บันทึก Supabase ใช้เวลานานเกินกำหนด — ข้อมูลยังไม่ยืนยันว่าบันทึกสำเร็จ', false);
+            showToast('บันทึกฐานข้อมูลกลางใช้เวลานานเกินไป กรุณาลองบันทึกอีกครั้ง', 'warning');
           } else {
-            setWmsCloudStatus('บันทึก Supabase ไม่สำเร็จ: ' + (error.message || 'unknown error'), false);
+            setWmsCloudStatus('บันทึก Supabase ไม่สำเร็จ: ' + errorMessage, false);
+            showToast('บันทึกฐานข้อมูลกลางไม่สำเร็จ: ' + errorMessage, 'error');
           }
           throw error;
         }
@@ -7438,6 +7456,7 @@ input:focus,select:focus,textarea:focus{
       }
 
       if (tab === 'menu' && window.wmsMenuRenderSettings) window.wmsMenuRenderSettings();
+      if (tab === 'snapshots' && typeof renderSnapshotList === 'function') renderSnapshotList();
       if (tab === 'suppliers') renderSupplierMaster();
       if (tab === 'overview') renderBackendOverview();
       if (tab === 'audit') renderBackendAuditLog();
@@ -7459,6 +7478,10 @@ input:focus,select:focus,textarea:focus{
       const stockCard = stockInput && stockInput.closest('.glass-card');
       const stockSlot = document.getElementById('backendStockUploadSlot');
       if (stockCard && stockSlot && stockCard.parentElement !== stockSlot) { stockSlot.appendChild(stockCard); stockCard.classList.remove('hidden'); }
+      const snapshotList = document.getElementById('snapshotListContainer');
+      const snapshotCard = snapshotList && snapshotList.closest('.glass-card');
+      const snapshotSlot = document.getElementById('backendSnapshotHistorySlot');
+      if (snapshotCard && snapshotSlot && snapshotCard.parentElement !== snapshotSlot) { snapshotSlot.appendChild(snapshotCard); snapshotCard.classList.remove('hidden'); snapshotCard.classList.add('w-full'); }
       const inboundInput = document.getElementById('inboundFileUpload');
       const inboundLabel = inboundInput && inboundInput.closest('label');
       const inboundSlot = document.getElementById('backendInboundUploadSlot');
