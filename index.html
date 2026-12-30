@@ -1174,8 +1174,8 @@ button:focus-visible,a:focus-visible{outline:2px solid #F1AD6B!important;outline
 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3" id="ovTodaySuppliersGrid"></div>
 </div>
 <!-- Overview Charts -->
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
-<div class="glass-card rounded-2xl p-4 sm:p-5 lg:col-span-2">
+<div class="grid grid-cols-1 gap-4 sm:gap-5">
+<div class="glass-card hidden rounded-2xl p-4 sm:p-5 lg:col-span-2">
 <h3 class="text-sm font-bold text-slate-800 mb-3 flex items-center gap-2">
 <i class="fa-solid fa-chart-column text-blue-600"></i>
             แผนปริมาณงานรับเข้ารายวัน (14 วัน)
@@ -1304,7 +1304,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #F1AD6B!important;outline
 <p class="text-xs text-slate-500 mt-0.5">อัปโหลดไฟล์แผนรับเข้า (.xlsx, .xls, .csv) ระบบแปลงรหัสคู่ค้า (SD...) เป็นชื่อบริษัทจากฐานข้อมูล Master BP อัตโนมัติ</p>
 </div>
 <div class="flex flex-wrap items-center gap-2.5">
-<label class="app-btn-active bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow transition cursor-pointer flex items-center gap-2">
+<label class="app-btn-active hidden bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow transition cursor-pointer flex items-center gap-2">
 <i class="fa-solid fa-file-excel"></i>
 <span>อัปโหลดไฟล์แผนรับเข้า</span>
 <input accept=".xlsx,.xls,.csv" class="hidden" id="inboundFileUpload" type="file"/>
@@ -7328,11 +7328,11 @@ button:focus-visible,a:focus-visible{outline:2px solid #F1AD6B!important;outline
       const stockInput = document.getElementById('stockSnapshotFileInput');
       const stockCard = stockInput && stockInput.closest('.glass-card');
       const stockSlot = document.getElementById('backendStockUploadSlot');
-      if (stockCard && stockSlot && stockCard.parentElement !== stockSlot) stockSlot.appendChild(stockCard);
+      if (stockCard && stockSlot && stockCard.parentElement !== stockSlot) { stockSlot.appendChild(stockCard); stockCard.classList.remove('hidden'); }
       const inboundInput = document.getElementById('inboundFileUpload');
       const inboundLabel = inboundInput && inboundInput.closest('label');
       const inboundSlot = document.getElementById('backendInboundUploadSlot');
-      if (inboundLabel && inboundSlot && inboundLabel.parentElement !== inboundSlot) inboundSlot.appendChild(inboundLabel);
+      if (inboundLabel && inboundSlot && inboundLabel.parentElement !== inboundSlot) { inboundSlot.appendChild(inboundLabel); inboundLabel.classList.remove('hidden'); }
     }
     mountBackendUploadControls();
 
