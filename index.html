@@ -3,7 +3,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8"/>
-<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
 <meta content="#102c43" name="theme-color"/>
 <meta content="yes" name="mobile-web-app-capable"/>
 <meta content="yes" name="apple-mobile-web-app-capable"/>
@@ -986,6 +986,49 @@ header .wms-snapshot-header[open] > div {
 @media(max-width:640px){
   header > div:first-child > .wms-global-controls { justify-content:space-between!important; gap:6px!important; }
   header .wms-snapshot-header > summary { padding:7px 9px!important; font-size:10px!important; }
+}
+</style>
+
+<style id="smartwms-responsive-final-audit">
+/* Responsive final pass: readable Thai labels and navigation that fits small screens. */
+body { font-size:14px; line-height:1.5; }
+#desktopTopNav .nav-btn { font-size:12px!important; }
+#backendModal .btab-btn { min-height:36px; padding:7px 10px!important; font-size:11px!important; white-space:nowrap!important; }
+#backendModal .bpanel { min-width:0; }
+#backendModal .bpanel table { min-width:640px; }
+#backendModal .bpanel .overflow-x-auto { max-width:100%; }
+@media(max-width:640px){
+  .mobile-bottom-nav > div {
+    display:grid!important; grid-template-columns:repeat(7,minmax(0,1fr))!important;
+    height:auto!important; min-height:62px!important; overflow:visible!important;
+    gap:1px!important; padding:2px 3px!important;
+  }
+  nav.mobile-bottom-nav .mnav-btn {
+    width:auto!important; min-width:0!important; max-width:none!important;
+    flex:1 1 0!important; min-height:58px!important; margin:1px 0!important;
+    padding:5px 1px!important; gap:3px!important; border-radius:9px!important;
+  }
+  nav.mobile-bottom-nav .mnav-btn > i {
+    width:20px!important; height:20px!important; font-size:15px!important;
+  }
+  nav.mobile-bottom-nav .mnav-btn > span {
+    display:block!important; max-width:100%!important; font-size:9px!important;
+    line-height:1.15!important; white-space:normal!important; text-align:center!important;
+    overflow-wrap:anywhere!important;
+  }
+  nav.mobile-bottom-nav .mnav-btn [id^="mbadge-"] {
+    top:1px!important; right:1px!important; font-size:8px!important;
+  }
+  #backendModal > div > .bg-slate-100 {
+    flex-wrap:nowrap!important; overflow-x:auto!important; overflow-y:hidden!important;
+    white-space:nowrap!important; scrollbar-width:thin!important;
+  }
+  #backendModal .btab-btn { flex:0 0 auto!important; font-size:10px!important; padding:7px 9px!important; }
+  #backendModal .bpanel { font-size:13px; }
+}
+@media(min-width:641px) and (max-width:1023px){
+  nav.mobile-bottom-nav > div { justify-content:space-around!important; }
+  nav.mobile-bottom-nav .mnav-btn { flex:1 1 0!important; min-width:0!important; }
 }
 </style>
 </head>
@@ -4916,6 +4959,7 @@ header .wms-snapshot-header[open] > div {
           auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
         }) : null;
     let wmsCloudRevision = 0;
+    let wmsLastSyncedStateSignature = null;
     let wmsCloudAuthenticated = false;
     let wmsCurrentRole = null;
     let wmsCurrentEmail = '';
@@ -5123,9 +5167,16 @@ header .wms-snapshot-header[open] > div {
         .on('postgres_changes', { event: '*', schema: 'public', table: 'wms_state', filter: 'state_key=eq.smartwms-main' }, async (payload) => {
           if (!payload.new || !payload.new.state || typeof payload.new.state !== 'object' || Number(payload.new.revision) <= wmsCloudRevision) return;
           // Avoid replacing an in-progress local edit; the next save will be protected by revision CAS.
+          const localSignature = JSON.stringify(appState);
+          if (wmsLastSyncedStateSignature !== null && localSignature !== wmsLastSyncedStateSignature) {
+            setWmsCloudStatus('มีการแก้ไขในเครื่องนี้และมีข้อมูลใหม่จากเครื่องอื่น กรุณาสำรองหรือคัดลอกงาน แล้วรีเฟรชก่อนแก้ไขต่อ', false);
+            showToast('พบข้อมูลเปลี่ยนจากเครื่องอื่น ระบบเก็บข้อมูลที่กำลังแก้ในเครื่องนี้ไว้ ไม่เขียนทับอัตโนมัติ', 'warning');
+            return;
+          }
           wmsCloudRevision = Number(payload.new.revision) || wmsCloudRevision;
           appState = { ...appState, ...payload.new.state };
           initWarehouseData(appState);
+          wmsLastSyncedStateSignature = JSON.stringify(appState);
           await writeLocalWmsState(JSON.parse(JSON.stringify(appState)));
           refreshAllViews();
           setWmsCloudStatus('Supabase Central • ซิงก์ข้อมูลล่าสุดแล้ว', true);
@@ -5166,6 +5217,7 @@ header .wms-snapshot-header[open] > div {
           throw new Error('WMS_STATE_CONFLICT: ฐานข้อมูลกลางมีการเปลี่ยนแปลง กรุณารีเฟรชข้อมูลก่อนบันทึกอีกครั้ง');
         }
         wmsCloudRevision = Number(result.new_revision);
+        wmsLastSyncedStateSignature = JSON.stringify(snapshot);
         await writeLocalWmsState(snapshot);
         setWmsCloudStatus('Supabase Central • Auto Sync • Revision ' + wmsCloudRevision, true);
         if (wmsSyncChannel && !applyingRemoteWmsState) {
@@ -5187,7 +5239,6 @@ header .wms-snapshot-header[open] > div {
         wmsCloudRevision = Number(data.revision) || 0;
         wmsCloudAuthenticated = true;
         wmsCloudInitialEmpty = false;
-        startWmsRealtime();
         setWmsCloudStatus('เชื่อม Supabase Central แล้ว • Revision ' + wmsCloudRevision, true);
         return data.state;
       }
@@ -5481,6 +5532,7 @@ header .wms-snapshot-header[open] > div {
       });
 
       refreshAllViews();
+      wmsLastSyncedStateSignature = JSON.stringify(appState);
       if (hasSavedWarehouseData) { await saveDB(); startWmsRealtime(); }
       else startWmsRealtime();
     }
