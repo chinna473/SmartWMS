@@ -4966,7 +4966,11 @@ body { font-size:14px; line-height:1.5; }
     let wmsCloudInitialEmpty = false;
     let wmsRealtimeChannel = null;
     let wmsAuthResolver = null;
-    let saveQueue = Promise.resolve();
+    let pendingWmsSnapshot = null;
+    let wmsSaveWorker = null;
+    let wmsSaveWaiters = [];
+    let wmsRevisionPollTimer = null;
+    let wmsRevisionPollInFlight = false;
 
     function setWmsCloudStatus(message, ok) {
       const el = document.getElementById('wmsCloudStatus');
@@ -5161,8 +5165,57 @@ body { font-size:14px; line-height:1.5; }
       }
     }
 
+    async function checkWmsRemoteRevision() {
+      if (!wmsSupabase || !wmsCloudAuthenticated || wmsRevisionPollInFlight) return;
+      wmsRevisionPollInFlight = true;
+      try {
+        const { data: revisionRow, error: revisionError } = await wmsSupabase
+          .from('wms_state').select('revision').eq('state_key', 'smartwms-main').maybeSingle();
+        if (revisionError) throw revisionError;
+        if (!revisionRow || Number(revisionRow.revision) <= wmsCloudRevision) return;
+
+        const localSignature = JSON.stringify(appState);
+        if (wmsLastSyncedStateSignature !== null && localSignature !== wmsLastSyncedStateSignature) {
+          setWmsCloudStatus('มีข้อมูลใหม่จากเครื่องอื่น แต่ยังมีงานที่แก้ไขในเครื่องนี้ กรุณาบันทึกหรือสำรองงานก่อนรีเฟรช', false);
+          return;
+        }
+
+        const { data: remoteRow, error: stateError } = await wmsSupabase
+          .from('wms_state').select('state, revision').eq('state_key', 'smartwms-main').maybeSingle();
+        if (stateError) throw stateError;
+        if (!remoteRow || !remoteRow.state || Number(remoteRow.revision) <= wmsCloudRevision) return;
+
+        // Recheck after the network request so an edit made during the fetch is never overwritten.
+        if (wmsLastSyncedStateSignature !== null && JSON.stringify(appState) !== wmsLastSyncedStateSignature) {
+          setWmsCloudStatus('มีข้อมูลใหม่จากเครื่องอื่น แต่ระบบเก็บงานที่กำลังแก้ไขในเครื่องนี้ไว้ก่อน', false);
+          return;
+        }
+
+        appState = { ...appState, ...remoteRow.state };
+        initWarehouseData(appState);
+        wmsCloudRevision = Number(remoteRow.revision) || wmsCloudRevision;
+        wmsLastSyncedStateSignature = JSON.stringify(appState);
+        await writeLocalWmsState(JSON.parse(JSON.stringify(appState)));
+        refreshAllViews();
+        setWmsCloudStatus('Supabase Central • ซิงก์ข้อมูลล่าสุดแล้ว • Revision ' + wmsCloudRevision, true);
+      } catch (error) {
+        // Realtime remains the primary path; polling is a quiet recovery path and must not spam alerts.
+        console.warn('[SmartWMS] Revision polling failed:', error && error.message ? error.message : error);
+      } finally {
+        wmsRevisionPollInFlight = false;
+      }
+    }
+
     function startWmsRealtime() {
-      if (!wmsSupabase || wmsRealtimeChannel) return;
+      if (!wmsSupabase) return;
+
+      // Poll the lightweight revision first; fetch the large state only when another device has saved.
+      if (!wmsRevisionPollTimer) {
+        checkWmsRemoteRevision();
+        wmsRevisionPollTimer = window.setInterval(checkWmsRemoteRevision, 20000);
+      }
+      if (wmsRealtimeChannel) return;
+
       wmsRealtimeChannel = wmsSupabase.channel('smartwms-central-state')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'wms_state', filter: 'state_key=eq.smartwms-main' }, async (payload) => {
           if (!payload.new || !payload.new.state || typeof payload.new.state !== 'object' || Number(payload.new.revision) <= wmsCloudRevision) return;
@@ -5184,53 +5237,78 @@ body { font-size:14px; line-height:1.5; }
         .subscribe();
     }
 
-    async function saveDB() {
-      syncWarehouseFromActive(appState);
-      const snapshot = JSON.parse(JSON.stringify(appState));
-      const persist = async () => {
-        if (!wmsCloudAuthenticated || !wmsSupabase) {
-          await writeLocalWmsState(snapshot);
-          setWmsCloudStatus('บันทึกในเครื่องเท่านั้น — ยังไม่เชื่อมฐานข้อมูลกลาง', false);
-          return;
-        }
-        const { data, error } = await wmsSupabase.rpc('save_wms_state', {
-          p_state: snapshot,
-          p_expected_revision: wmsCloudRevision,
-          p_source: 'smartwms-two-warehouse-html'
-        });
-        if (error) {
-          const errorMessage = String(error.message || 'unknown error');
-          if (errorMessage.includes('WMS_STATE_CONFLICT')) {
-            setWmsCloudStatus('พบข้อมูลเปลี่ยนจากเครื่องอื่น กรุณารีเฟรชก่อนบันทึก', false);
-          } else if (/statement timeout|canceling statement/i.test(errorMessage)) {
-            setWmsCloudStatus('บันทึก Supabase ใช้เวลานานเกินกำหนด — ข้อมูลยังไม่ยืนยันว่าบันทึกสำเร็จ', false);
-            showToast('บันทึกฐานข้อมูลกลางใช้เวลานานเกินไป กรุณาลองบันทึกอีกครั้ง', 'warning');
-          } else {
-            setWmsCloudStatus('บันทึก Supabase ไม่สำเร็จ: ' + errorMessage, false);
-            showToast('บันทึกฐานข้อมูลกลางไม่สำเร็จ: ' + errorMessage, 'error');
-          }
-          throw error;
-        }
-        const result = Array.isArray(data) ? data[0] : data;
-        // Never report success when the RPC returned no row (revision compare-and-swap conflict).
-        if (!result || result.new_revision == null) {
-          throw new Error('WMS_STATE_CONFLICT: ฐานข้อมูลกลางมีการเปลี่ยนแปลง กรุณารีเฟรชข้อมูลก่อนบันทึกอีกครั้ง');
-        }
-        wmsCloudRevision = Number(result.new_revision);
-        wmsLastSyncedStateSignature = JSON.stringify(snapshot);
+    async function persistWmsSnapshot(snapshot) {
+      if (!wmsCloudAuthenticated || !wmsSupabase) {
         await writeLocalWmsState(snapshot);
-        setWmsCloudStatus('Supabase Central • Auto Sync • Revision ' + wmsCloudRevision, true);
-        if (wmsSyncChannel && !applyingRemoteWmsState) {
-          wmsSyncChannel.postMessage({ type: 'SMARTWMS_STATE', state: snapshot });
+        wmsLastSyncedStateSignature = JSON.stringify(snapshot);
+        setWmsCloudStatus('บันทึกในเครื่องเท่านั้น — ยังไม่เชื่อมฐานข้อมูลกลาง', false);
+        return;
+      }
+      const { data, error } = await wmsSupabase.rpc('save_wms_state', {
+        p_state: snapshot,
+        p_expected_revision: wmsCloudRevision,
+        p_source: 'smartwms-two-warehouse-html'
+      });
+      if (error) {
+        const errorMessage = String(error.message || 'unknown error');
+        if (errorMessage.includes('WMS_STATE_CONFLICT')) {
+          setWmsCloudStatus('พบข้อมูลเปลี่ยนจากเครื่องอื่น กรุณารีเฟรชก่อนบันทึก', false);
+        } else if (/statement timeout|canceling statement/i.test(errorMessage)) {
+          setWmsCloudStatus('บันทึก Supabase ใช้เวลานานเกินกำหนด — ข้อมูลยังไม่ยืนยันว่าบันทึกสำเร็จ', false);
+          showToast('บันทึกฐานข้อมูลกลางใช้เวลานานเกินไป กรุณาลองใหม่อีกครั้ง', 'warning');
+        } else {
+          setWmsCloudStatus('บันทึก Supabase ไม่สำเร็จ: ' + errorMessage, false);
+          showToast('บันทึกฐานข้อมูลกลางไม่สำเร็จ: ' + errorMessage, 'error');
         }
-      };
-      saveQueue = saveQueue.then(persist, persist);
-      // Many UI actions intentionally fire-and-forget; mark the rejection handled
-      // to avoid browser-level unhandledrejection noise. Awaiting callers still receive it.
-      saveQueue.catch(() => {});
-      return saveQueue;
+        throw error;
+      }
+      const result = Array.isArray(data) ? data[0] : data;
+      // Never report success when the RPC returned no row (revision compare-and-swap conflict).
+      if (!result || result.new_revision == null) {
+        throw new Error('WMS_STATE_CONFLICT: ฐานข้อมูลกลางมีการเปลี่ยนแปลง กรุณารีเฟรชข้อมูลก่อนบันทึกอีกครั้ง');
+      }
+      wmsCloudRevision = Number(result.new_revision);
+      wmsLastSyncedStateSignature = JSON.stringify(snapshot);
+      await writeLocalWmsState(snapshot);
+      setWmsCloudStatus('Supabase Central • Auto Sync • Revision ' + wmsCloudRevision, true);
+      if (wmsSyncChannel && !applyingRemoteWmsState) {
+        wmsSyncChannel.postMessage({ type: 'SMARTWMS_STATE', state: snapshot });
+      }
     }
 
+    function startWmsSaveWorker() {
+      if (wmsSaveWorker) return;
+      wmsSaveWorker = (async () => {
+        try {
+          while (pendingWmsSnapshot !== null) {
+            const snapshotToSave = pendingWmsSnapshot;
+            pendingWmsSnapshot = null;
+            await persistWmsSnapshot(snapshotToSave);
+          }
+          const waiters = wmsSaveWaiters.splice(0);
+          waiters.forEach(waiter => waiter.resolve());
+        } catch (error) {
+          pendingWmsSnapshot = null;
+          const waiters = wmsSaveWaiters.splice(0);
+          waiters.forEach(waiter => waiter.reject(error));
+        } finally {
+          wmsSaveWorker = null;
+          if (pendingWmsSnapshot !== null) startWmsSaveWorker();
+        }
+      })();
+    }
+
+    function saveDB() {
+      syncWarehouseFromActive(appState);
+      // Keep only the newest pending snapshot while a large cloud write is in progress.
+      // This prevents rapid UI actions from queuing many full 1.6 MB JSONB rewrites.
+      pendingWmsSnapshot = JSON.parse(JSON.stringify(appState));
+      const savePromise = new Promise((resolve, reject) => wmsSaveWaiters.push({ resolve, reject }));
+      // Fire-and-forget callers are common; preserve await/rejection behavior without browser-level noise.
+      savePromise.catch(() => {});
+      startWmsSaveWorker();
+      return savePromise;
+    }
     async function loadDB() {
       await ensureWmsAuthenticated();
       const { data, error } = await wmsSupabase.from('wms_state')
