@@ -1674,6 +1674,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #F1AD6B!important;outline
 <div class="bg-slate-100 border-b border-slate-200 px-4 py-2 flex flex-wrap gap-1.5 shrink-0">
 <button class="btab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-xs cursor-pointer flex items-center gap-1.5" id="btab-overview" onclick="switchBackendTab('overview')"><i class="fa-solid fa-gauge-high"></i><span>ภาพรวมระบบ</span></button>
 <button class="btab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-700 hover:bg-slate-200 cursor-pointer flex items-center gap-1.5" id="btab-suppliers" onclick="switchBackendTab('suppliers')"><i class="fa-solid fa-truck-field"></i><span>ทะเบียนซัพพลายเออร์</span></button>
+<button class="btab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-700 hover:bg-slate-200 cursor-pointer flex items-center gap-1.5" id="btab-import" onclick="switchBackendTab('import')"><i class="fa-solid fa-file-import"></i><span>นำเข้าไฟล์ 1302 / 1359 / แผนรับ</span></button>
 <button class="btab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-700 hover:bg-slate-200 cursor-pointer flex items-center gap-1.5" id="btab-audit" onclick="switchBackendTab('audit')"><i class="fa-solid fa-clock-rotate-left"></i><span>ประวัติการทำงาน</span></button>
 <button class="btab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-xs cursor-pointer flex items-center gap-1.5" id="btab-dataSource" onclick="switchBackendTab('dataSource')">
 <i class="fa-solid fa-table-columns"></i>
@@ -1709,7 +1710,15 @@ button:focus-visible,a:focus-visible{outline:2px solid #F1AD6B!important;outline
   </div>
   <div class="rounded-xl border border-sky-200 bg-sky-50 p-3 text-xs text-sky-900"><strong><i class="fa-solid fa-circle-info mr-1"></i>การจัดเก็บข้อมูล:</strong> ระบบใช้ Supabase Central เป็นฐานข้อมูลหลักเมื่อเข้าสู่ระบบสำเร็จ และเก็บสำเนาในเบราว์เซอร์เพื่อช่วยกู้คืน หากสถานะขึ้นว่า Local only จะยังไม่ถือว่าซิงก์เข้าฐานข้อมูลกลาง</div>
 </div>
-<!-- BACKEND AUDIT LOG -->
+<div class="bpanel hidden space-y-4" id="bpanel-import">
+<div class="rounded-xl bg-slate-900 text-white p-4"><div class="font-extrabold text-base"><i class="fa-solid fa-cloud-arrow-up text-sky-300 mr-2"></i>ศูนย์นำเข้าไฟล์ข้อมูล</div><p class="text-xs text-slate-300 mt-1">แยกนำเข้าไฟล์สต็อกคลัง 1302 / 1359 และแผนรับเข้า ข้อมูลจะถูกจัดเก็บแยกคลัง</p></div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+<div class="rounded-xl border-2 border-sky-200 bg-sky-50 p-4 space-y-3"><div class="font-extrabold text-sky-950">คลัง 1302 • บรรจุภัณฑ์</div><p class="text-xs text-slate-600">เลือกไฟล์สต็อกของคลัง 1302 เท่านั้น</p><button type="button" onclick="chooseBackendStockFile('packaging')" class="rounded-lg bg-sky-700 px-4 py-2 text-sm font-bold text-white">โหลดไฟล์คลัง 1302</button></div>
+<div class="rounded-xl border-2 border-amber-200 bg-amber-50 p-4 space-y-3"><div class="font-extrabold text-amber-950">คลัง 1359 • วัสดุสิ้นเปลือง</div><p class="text-xs text-slate-600">เลือกไฟล์สต็อกของคลัง 1359 (HU ไม่บังคับ)</p><button type="button" onclick="chooseBackendStockFile('consumables')" class="rounded-lg bg-amber-600 px-4 py-2 text-sm font-bold text-white">โหลดไฟล์คลัง 1359</button></div>
+</div>
+<div class="rounded-xl border-2 border-emerald-200 bg-emerald-50 p-4 space-y-3"><div class="font-extrabold text-emerald-950">แผนรับเข้า (Inbound Plan)</div><p class="text-xs text-slate-600">เลือกคลังปลายทาง แล้วใช้ปุ่มโหลดแผนรับเข้า</p><select id="backendInboundTarget" class="w-full sm:max-w-xs rounded-lg border border-emerald-300 bg-white px-3 py-2 text-sm"><option value="packaging">1302 • คลังบรรจุภัณฑ์</option><option value="consumables">1359 • คลังวัสดุสิ้นเปลือง</option></select><div id="backendInboundUploadSlot"></div></div>
+<div id="backendStockUploadSlot"></div>
+</div><!-- BACKEND AUDIT LOG -->
 <div class="bpanel hidden space-y-3" id="bpanel-audit"><div class="flex flex-wrap items-center justify-between gap-2"><div><div class="font-bold text-sm">ประวัติการทำงานในระบบ</div><div class="text-xs text-slate-500">บันทึกเหตุการณ์สำคัญ เช่น นำเข้าสต็อก บันทึกใบเบิก และจ่ายสินค้า</div></div><button onclick="clearBackendAuditLog()" class="px-3 py-2 rounded-lg bg-rose-50 text-rose-700 text-xs font-bold hover:bg-rose-100"><i class="fa-solid fa-trash-can mr-1"></i>ล้างประวัติ</button></div><div class="overflow-x-auto border border-slate-200 rounded-xl"><table class="w-full text-xs"><thead class="bg-slate-800 text-white"><tr><th class="text-left p-2.5">วันเวลา</th><th class="text-left p-2.5">กิจกรรม</th><th class="text-left p-2.5">รายละเอียด</th><th class="text-left p-2.5">สถานะ</th></tr></thead><tbody id="backendAuditBody"><tr><td colspan="4" class="p-6 text-center text-slate-400">ยังไม่มีประวัติ</td></tr></tbody></table></div></div>
 <!-- TAB 1: DATA SOURCE LINEAGE & COLUMN ORDER -->
 <div class="bpanel space-y-4" id="bpanel-dataSource">
@@ -1733,7 +1742,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #F1AD6B!important;outline
 <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs flex flex-wrap items-center justify-between gap-2" id="backendSourceSummaryBox"></div>
 <div class="rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs text-blue-950 space-y-1">
   <div class="font-bold"><i class="fa-solid fa-circle-info mr-1"></i>วิธีตั้งค่าแบบง่าย</div>
-  <div>1) เลือกชุดข้อมูลสต็อกคลังหรือแผนรับเข้า  2) อัปโหลดไฟล์ Excel ในหน้าหลักเพื่อให้ระบบอ่านหัวคอลัมน์จริง</div>
+  <div>1) เลือกชุดข้อมูลสต็อกคลังหรือแผนรับเข้า  2) โหลดไฟล์จากแท็บ “นำเข้าไฟล์” ในระบบหลังบ้านเพื่อให้ระบบอ่านหัวคอลัมน์จริง</div>
   <div>3) เลือกช่อง Excel จากรายการในแต่ละแถว  4) ปรับชื่อคอลัมน์/เปิด-ปิดการแสดงผล  5) กด “บันทึกและดึงข้อมูลใหม่ทันที”</div>
   <div>หมายเหตุ: การเลือกช่อง Excel จะบันทึกเมื่อกดปุ่มบันทึกด้านล่าง ส่วนการจัดเรียงและเปิด-ปิดคอลัมน์จะบันทึกอัตโนมัติ</div>
 </div>
@@ -5736,12 +5745,12 @@ button:focus-visible,a:focus-visible{outline:2px solid #F1AD6B!important;outline
       document.querySelectorAll('.import-col-chk').forEach(el => el.checked = checked);
     }
 
-    function renderStockImportPreview(fileName, parsedRows, headers, matchedCols, file, rawRows, previous) {
+    function renderStockImportPreview(fileName, parsedRows, headers, matchedCols, file, rawRows, previous, targetWarehouse) {
       const report = inspectStockImportRows(parsedRows);
       const override = previous ? previous.override : {};
       const show = previous ? previous.show : {};
       headers.forEach(h => { if (show[h] === undefined) show[h] = defaultColumnChoice(h, matchedCols); });
-      pendingStockImport = { fileName, parsedRows, headers, matchedCols, file, report, rawRows, override, show };
+      pendingStockImport = { fileName, parsedRows, headers, matchedCols, file, report, rawRows, override, show, targetWarehouse: (previous && previous.targetWarehouse) || targetWarehouse || backendStockUploadTarget || appState.activeWarehouseId || 'packaging' };
       const el = document.getElementById('stockImportPreview');
       const mappingHtml = Object.entries({item:'Item',desc:'Description',qty:'Qty',hu:'HU',location:'Location',lot:'LOT'}).map(([key,label]) => {
         const m = matchedCols[key] || {};
@@ -5816,6 +5825,8 @@ button:focus-visible,a:focus-visible{outline:2px solid #F1AD6B!important;outline
     function confirmStockImport() {
       if (!pendingStockImport) return;
       const { fileName, headers, matchedCols, report } = pendingStockImport;
+      const targetWarehouse = pendingStockImport.targetWarehouse || backendStockUploadTarget || appState.activeWarehouseId || 'packaging';
+      if (appState.activeWarehouseId !== targetWarehouse && window.switchWarehouse) window.switchWarehouse(targetWarehouse);
       const parsedRows = report.uniqueRows;
       if (!parsedRows.length) {
         showToast('ไม่มีรายการที่สามารถนำเข้าได้', 'error');
@@ -5853,7 +5864,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #F1AD6B!important;outline
       showToast(`นำเข้า ${parsedRows.length} รายการสำเร็จ (ข้ามรายการซ้ำ ${report.duplicates.length} รายการ)`, 'success');
     }
 
-    function handleCentralStockFile(file, onReject) {
+    function handleCentralStockFile(file, onReject, targetWarehouse) {
       parseSpreadsheetFile(file, rawRows => {
         const { parsedRows, headers, matchedCols } = extractInventoryFromRawRows(rawRows);
         if (parsedRows.length === 0) {
@@ -5861,13 +5872,13 @@ button:focus-visible,a:focus-visible{outline:2px solid #F1AD6B!important;outline
           if (onReject) onReject();
           return;
         }
-        renderStockImportPreview(file.name, parsedRows, headers, matchedCols, file, rawRows);
+        renderStockImportPreview(file.name, parsedRows, headers, matchedCols, file, rawRows, null, targetWarehouse || backendStockUploadTarget || appState.activeWarehouseId || 'packaging');
       });
     }
 
     document.getElementById('stockSnapshotFileInput').addEventListener('change', e => {
       const file = e.target.files[0];
-      if (file) handleCentralStockFile(file, () => { e.target.value = ''; });
+      if (file) handleCentralStockFile(file, () => { e.target.value = ''; }, backendStockUploadTarget);
     });
 
     function switchSnapshot(id) {
@@ -6050,6 +6061,8 @@ button:focus-visible,a:focus-visible{outline:2px solid #F1AD6B!important;outline
     document.getElementById('inboundFileUpload').addEventListener('change', e => {
       const file = e.target.files[0];
       if (!file) return;
+      const inboundTarget = document.getElementById('backendInboundTarget')?.value || 'packaging';
+      if (appState.activeWarehouseId !== inboundTarget && window.switchWarehouse) window.switchWarehouse(inboundTarget);
       parseSpreadsheetFile(file, rawRows => {
         const { parsedRows, headers, matchedCols } = extractInboundFromRawRows(rawRows);
         appState.inboundRows = parsedRows;
@@ -6064,7 +6077,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #F1AD6B!important;outline
         e.target.value = '';
         saveDB();
         refreshAllViews();
-        showToast(`นำเข้าแผนรับเข้า ${appState.inboundRows.length} รายการเรียบร้อย`, 'success');
+        showToast(`นำเข้าแผนรับเข้า ${appState.inboundRows.length} รายการไปยังคลัง ${inboundTarget === 'consumables' ? '1359' : '1302'} เรียบร้อย`, 'success');
       });
     });
 
@@ -7305,6 +7318,24 @@ button:focus-visible,a:focus-visible{outline:2px solid #F1AD6B!important;outline
       }
     }
 
+    let backendStockUploadTarget = 'packaging';
+    function chooseBackendStockFile(target) {
+      backendStockUploadTarget = target;
+      const input = document.getElementById('stockSnapshotFileInput');
+      if (input) { input.value = ''; input.click(); }
+    }
+    function mountBackendUploadControls() {
+      const stockInput = document.getElementById('stockSnapshotFileInput');
+      const stockCard = stockInput && stockInput.closest('.glass-card');
+      const stockSlot = document.getElementById('backendStockUploadSlot');
+      if (stockCard && stockSlot && stockCard.parentElement !== stockSlot) stockSlot.appendChild(stockCard);
+      const inboundInput = document.getElementById('inboundFileUpload');
+      const inboundLabel = inboundInput && inboundInput.closest('label');
+      const inboundSlot = document.getElementById('backendInboundUploadSlot');
+      if (inboundLabel && inboundSlot && inboundLabel.parentElement !== inboundSlot) inboundSlot.appendChild(inboundLabel);
+    }
+    mountBackendUploadControls();
+
     function setBackendDataset(dataset) {
       activeBackendDataset = dataset;
       backendEditPage = 1;
@@ -7997,9 +8028,9 @@ button:focus-visible,a:focus-visible{outline:2px solid #F1AD6B!important;outline
         window._fifoSettingsTimer = setTimeout(saveDB, 500);
       }
       if (msg.type === 'SMARTWMS_IMPORT_STOCK_FILE' && msg.file instanceof Blob) {
-        const view = document.getElementById('stockSnapshotFileInput').closest('.view-section');
-        if (view) navigateTo(view.id.replace('view-', ''));
-        handleCentralStockFile(msg.file);
+        const label = String(msg.file.name || '').toLowerCase();
+        const target = /1359/.test(label) ? 'consumables' : /1302/.test(label) ? 'packaging' : (appState.activeWarehouseId || 'packaging');
+        openBackendModal('import'); handleCentralStockFile(msg.file, null, target);
       }
       if (msg.type === 'SMARTWMS_PRINT_PAGES' && Array.isArray(msg.pages)) printPickPages(msg.pages);
     });
