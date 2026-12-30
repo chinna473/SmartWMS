@@ -630,112 +630,66 @@ nav.lg\:hidden > div {
   body[data-menu="left"] .menu-scroller>button,body[data-menu="right"] .menu-scroller>button{width:100%!important;min-height:52px;white-space:normal;justify-content:center}
   @media print{body[data-menu]{padding:0!important}}
 </style>
-<script>
-(function () {
-  const KEY = 'smartwms-menu-v1';
-  const POSITIONS = ['top', 'left', 'bottom', 'right'];
-  // จอเล็กเดิมวางเมนูไว้ล่าง จอใหญ่วางไว้บน
-  let prefs = { position: matchMedia('(min-width:1024px)').matches ? 'top' : 'bottom', order: [] };
-  try { prefs.order = JSON.parse(localStorage.getItem('smartwms.desktopTopNav.order.v1') || '[]').map(id => id.replace(/^nav-/, '')); } catch (e) {}
-  try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) {}
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch (e) {} };
-
-  function setPosition(pos) {
-    prefs.position = POSITIONS.includes(pos) ? pos : 'top';
-    document.body.dataset.menu = prefs.position;
-    save();
+<script id="smartwms-menu-customizer-v2">
+(function(){
+  const KEY='smartwms-menu-v1';
+  const ORDER_KEY='smartwms.desktopTopNav.order.v1';
+  const POSITIONS=['top','left','bottom','right'];
+  const LABELS={top:'ด้านบน',left:'ด้านซ้าย',bottom:'ด้านล่าง',right:'ด้านขวา'};
+  let prefs={position:matchMedia('(min-width:1024px)').matches?'top':'bottom',order:[]};
+  try{prefs.order=JSON.parse(localStorage.getItem(ORDER_KEY)||'[]').map(id=>String(id).replace(/^nav-/,'').replace(/^mnav-/,''))}catch(e){}
+  try{prefs={...prefs,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
+  if(!Array.isArray(prefs.order))prefs.order=[];
+  function save(){
+    try{localStorage.setItem(KEY,JSON.stringify(prefs));localStorage.setItem(ORDER_KEY,JSON.stringify(prefs.order.map(id=>'nav-'+id)))}catch(e){}
   }
-  const viewOf = btn => btn.id.replace(/^m?nav-/, '');
-  const tabs = box => [...box.querySelectorAll(':scope > .nav-btn, :scope > .mnav-btn')];
-
-  function applyOrder(box) {
-    const list = tabs(box);
-    const rank = b => { const i = prefs.order.indexOf(viewOf(b)); return i < 0 ? 99 : i; };
-    list.sort((a, b) => rank(a) - rank(b)).forEach(b => box.appendChild(b));
-    box.querySelectorAll(':scope > .menu-tool').forEach(t => box.appendChild(t));
-    tabs(box).forEach((b, i) => {
-      const label = b.querySelector('span');
-      if (label && /^\d+\. /.test(label.textContent)) label.textContent = label.textContent.replace(/^\d+/, i + 1);
+  function boxes(){return [...document.querySelectorAll('#desktopTopNav > div, header nav.mobile-bottom-nav > div')]}
+  function tabs(box){return [...box.querySelectorAll(':scope > .nav-btn, :scope > .mnav-btn')]}
+  function viewOf(btn){return btn.id.replace(/^m?nav-/,'')}
+  function applyOrder(box){
+    const list=tabs(box);
+    list.sort((a,b)=>{
+      const ai=prefs.order.indexOf(viewOf(a)),bi=prefs.order.indexOf(viewOf(b));
+      return (ai<0?999:ai)-(bi<0?999:bi);
+    }).forEach(btn=>box.appendChild(btn));
+    tabs(box).forEach((btn,i)=>{
+      const label=btn.querySelector('span');
+      if(label&&/^\d+\. /.test(label.textContent))label.textContent=label.textContent.replace(/^\d+/,String(i+1));
     });
   }
-
-  function init() {
-    const boxes = [...document.querySelectorAll('header nav > div')];
-    boxes.forEach(box => {
-      box.classList.add('menu-scroller');
-      const tool = (cls, text, title) => {
-        const b = document.createElement('button');
-        b.type = 'button'; b.className = 'menu-tool ' + cls; b.textContent = text; b.title = title;
-        box.appendChild(b);
-        return b;
-      };
-      const grip = tool('menu-grip', '✥ ย้าย', 'แตะเพื่อสลับตำแหน่ง หรือลากไปชิดขอบจอที่ต้องการ');
-      const sorter = tool('menu-sort', '⇅ สลับ', 'เปิดแล้วลากแท็บเพื่อเรียงลำดับใหม่');
-      applyOrder(box);
-
-      // ย้ายตำแหน่งเมนู: ลากไปขอบจอที่ใกล้ที่สุด
-      let start = null;
-      grip.addEventListener('pointerdown', e => { start = [e.clientX, e.clientY]; grip.setPointerCapture(e.pointerId); });
-      grip.addEventListener('pointerup', e => {
-        if (!start) return;
-        const moved = Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 40;
-        start = null;
-        if (!moved) return setPosition(POSITIONS[(POSITIONS.indexOf(prefs.position) + 1) % POSITIONS.length]);
-        const d = { left: e.clientX / innerWidth, right: 1 - e.clientX / innerWidth, top: e.clientY / innerHeight, bottom: 1 - e.clientY / innerHeight };
-        setPosition(Object.keys(d).sort((a, b) => d[a] - d[b])[0]);
-      });
-      grip.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setPosition(POSITIONS[(POSITIONS.indexOf(prefs.position) + 1) % POSITIONS.length]); } });
-
-      sorter.addEventListener('click', () => {
-        const on = document.body.classList.toggle('menu-reorder');
-        document.querySelectorAll('.menu-sort').forEach(b => b.textContent = on ? '✓ เสร็จ' : '⇅ สลับ');
-      });
-
-      // ลากด้วยเมาส์เพื่อเลื่อน / ลากแท็บเพื่อสลับ
-      let drag = null, block = false;
-      box.addEventListener('pointerdown', e => {
-        block = false;
-        const tab = e.target.closest('.nav-btn, .mnav-btn');
-        if (e.target.closest('.menu-tool')) return;
-        const reorder = document.body.classList.contains('menu-reorder');
-        if (reorder && tab) drag = { tab };
-        else if (e.pointerType === 'mouse') drag = { x: e.clientX, y: e.clientY, left: box.scrollLeft, top: box.scrollTop };
-      });
-      window.addEventListener('pointermove', e => {
-        if (!drag) return;
-        if (drag.tab) {
-          const over = document.elementFromPoint(e.clientX, e.clientY)?.closest('.nav-btn, .mnav-btn');
-          if (over && over !== drag.tab && over.parentElement === box) {
-            const list = tabs(box);
-            box.insertBefore(drag.tab, list.indexOf(drag.tab) < list.indexOf(over) ? over.nextSibling : over);
-            prefs.order = tabs(box).map(viewOf);
-          }
-          return;
-        }
-        const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-        if (Math.hypot(dx, dy) > 6) block = true;
-        box.scrollLeft = drag.left - dx; box.scrollTop = drag.top - dy;
-      });
-      const end = () => {
-        if (drag && drag.tab) { save(); boxes.forEach(applyOrder); }
-        drag = null;
-      };
-      window.addEventListener('pointerup', end);
-      window.addEventListener('pointercancel', end);
-      box.addEventListener('click', e => {
-        const tab = e.target.closest('.nav-btn, .mnav-btn');
-        if (tab && (block || document.body.classList.contains('menu-reorder'))) { e.stopPropagation(); e.preventDefault(); }
-        block = false;
-      }, true);
-      // ล้อเมาส์เลื่อนเมนูแนวนอน
-      box.addEventListener('wheel', e => {
-        if (box.scrollWidth <= box.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-        box.scrollLeft += e.deltaY; e.preventDefault();
-      }, { passive: false });
-    });
-    setPosition(prefs.position);
+  function applyAll(){boxes().forEach(applyOrder);document.body.dataset.menu=POSITIONS.includes(prefs.position)?prefs.position:'top';}
+  window.wmsMenuSetPosition=function(pos){
+    if(!POSITIONS.includes(pos))return;
+    prefs.position=pos;applyAll();save();render();
+  };
+  window.wmsMenuMoveTab=function(id,delta){
+    const ids=tabs(boxes()[0]||document.createElement('div')).map(viewOf);
+    const current=prefs.order.length?prefs.order.slice():ids;
+    const all=[...new Set([...current,...ids])];
+    const i=all.indexOf(id),j=i+delta;
+    if(i<0||j<0||j>=all.length)return;
+    [all[i],all[j]]=[all[j],all[i]];prefs.order=all;applyAll();save();render();
+  };
+  window.wmsMenuResetOrder=function(){prefs.order=[];applyAll();save();render();};
+  function render(){
+    const select=document.getElementById('wmsMenuPosition');
+    if(select)select.value=prefs.position;
+    const host=document.getElementById('wmsMenuOrderList');
+    if(!host)return;
+    const source=boxes()[0],ids=tabs(source||document.createElement('div')).map(viewOf);
+    const order=[...new Set([...(prefs.order||[]),...ids])].filter(id=>ids.includes(id));
+    if(!prefs.order.length)order.splice(0,order.length,...ids);
+    host.innerHTML=order.map((id,i)=>{
+      const btn=source&&source.querySelector('#nav-'+id);
+      const label=btn&&btn.querySelector('span')?btn.querySelector('span').textContent.replace(/^\d+\. /,''):id;
+      const safe=String(label).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+      return '<div class="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2"><div class="min-w-0 flex items-center gap-2"><span class="w-6 h-6 shrink-0 grid place-items-center rounded-lg bg-slate-100 text-xs font-bold text-slate-600">'+(i+1)+'</span><span class="truncate text-sm font-semibold text-slate-700">'+safe+'</span></div><div class="flex shrink-0 gap-1"><button type="button" aria-label="เลื่อนขึ้น" '+(i===0?'disabled':'')+' onclick="wmsMenuMoveTab(\''+id+'\',-1)" class="w-8 h-8 rounded-lg border border-slate-200 text-slate-600 disabled:opacity-30">↑</button><button type="button" aria-label="เลื่อนลง" '+(i===order.length-1?'disabled':'')+' onclick="wmsMenuMoveTab(\''+id+'\',1)" class="w-8 h-8 rounded-lg border border-slate-200 text-slate-600 disabled:opacity-30">↓</button></div></div>';
+    }).join('');
   }
-  document.addEventListener('DOMContentLoaded', init);
+  window.wmsMenuRenderSettings=render;
+  function init(){applyAll();render();}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+  window.addEventListener('resize',()=>{if(!prefs.position)document.body.dataset.menu=matchMedia('(min-width:1024px)').matches?'top':'bottom'});
 })();
 </script>
 
@@ -1704,6 +1658,7 @@ html[data-wms-theme="dark"] .view-section .bg-blue-600,html[data-wms-theme="dark
 <!-- Backend Navigation Tabs -->
 <div class="bg-slate-100 border-b border-slate-200 px-4 py-2 flex flex-wrap gap-1.5 shrink-0">
 <button class="btab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-700 hover:bg-slate-200 cursor-pointer flex items-center gap-1.5" id="btab-themes" onclick="switchBackendTab('themes')"><i class="fa-solid fa-palette"></i><span>รูปแบบหน้าจอ UI</span></button>
+<button class="btab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-700 hover:bg-slate-200 cursor-pointer flex items-center gap-1.5" id="btab-menu" onclick="switchBackendTab('menu')"><i class="fa-solid fa-bars-staggered"></i><span>จัดเมนูและแท็บ</span></button>
 <button class="btab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-xs cursor-pointer flex items-center gap-1.5" id="btab-overview" onclick="switchBackendTab('overview')"><i class="fa-solid fa-gauge-high"></i><span>ภาพรวมระบบ</span></button>
 <button class="btab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-700 hover:bg-slate-200 cursor-pointer flex items-center gap-1.5" id="btab-suppliers" onclick="switchBackendTab('suppliers')"><i class="fa-solid fa-truck-field"></i><span>ทะเบียนซัพพลายเออร์</span></button>
 <button class="btab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-700 hover:bg-slate-200 cursor-pointer flex items-center gap-1.5" id="btab-import" onclick="switchBackendTab('import')"><i class="fa-solid fa-file-import"></i><span>นำเข้าไฟล์ 1302 / 1359 / แผนรับ</span></button>
@@ -1758,6 +1713,19 @@ html[data-wms-theme="dark"] .view-section .bg-blue-600,html[data-wms-theme="dark
       <div><div class="text-xs text-slate-500">รูปแบบที่กำลังใช้งาน</div><div id="wmsThemeCurrent" class="font-bold text-sm text-slate-900">Modern Enterprise</div><div class="text-[11px] text-slate-500">บันทึกการเลือกไว้ในเบราว์เซอร์เครื่องนี้</div></div>
       <button type="button" onclick="applyWmsTheme('original')" class="rounded-lg bg-slate-800 text-white text-xs font-bold px-3 py-2">คืนรูปแบบตั้งต้นเดิม</button>
     </div>
+  </div>
+</div>
+<div class="bpanel hidden space-y-4" id="bpanel-menu">
+  <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+    <div class="font-bold text-base text-slate-900"><i class="fa-solid fa-bars-staggered text-indigo-600 mr-2"></i>ปรับแต่งเมนูหลัก</div>
+    <p class="text-xs text-slate-600 mt-1">ตั้งค่าตำแหน่งแถบเมนูและจัดลำดับแท็บได้จากหลังบ้าน การตั้งค่าจะจำไว้ในเบราว์เซอร์ของผู้ใช้แต่ละคน และไม่กระทบข้อมูลคลังสินค้า</p>
+    <label for="wmsMenuPosition" class="block text-xs font-bold text-slate-700 mt-4 mb-1.5">ตำแหน่งแถบเมนู</label>
+    <select id="wmsMenuPosition" onchange="wmsMenuSetPosition(this.value)" class="w-full sm:max-w-sm rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700">
+      <option value="top">ด้านบน (แนวนอน)</option><option value="left">ด้านซ้าย (แถบข้าง)</option><option value="bottom">ด้านล่าง</option><option value="right">ด้านขวา (แถบข้าง)</option>
+    </select>
+    <div class="flex flex-wrap items-center justify-between gap-2 mt-5 mb-2"><div><div class="text-sm font-bold text-slate-800">ลำดับแท็บเมนู</div><div class="text-[11px] text-slate-500">กดลูกศรขึ้น / ลง เพื่อย้ายแท็บ</div></div><button type="button" onclick="wmsMenuResetOrder()" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700"><i class="fa-solid fa-rotate-left mr-1"></i>คืนลำดับเดิม</button></div>
+    <div id="wmsMenuOrderList" class="space-y-2"></div>
+    <div class="mt-4 rounded-xl border border-sky-200 bg-sky-50 p-3 text-xs text-sky-800"><i class="fa-solid fa-circle-info mr-1"></i>การจัดเมนูเป็นการตั้งค่าส่วนบุคคลบนเครื่องนี้ ผู้ใช้คนอื่นสามารถจัดหน้าจอของตนเองได้โดยไม่เปลี่ยนของคุณ</div>
   </div>
 </div>
 <!-- BACKEND OVERVIEW -->
@@ -7368,6 +7336,7 @@ html[data-wms-theme="dark"] .view-section .bg-blue-600,html[data-wms-theme="dark
         activeBtn.className = 'btab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-xs cursor-pointer flex items-center gap-1.5';
       }
 
+      if (tab === 'menu' && window.wmsMenuRenderSettings) window.wmsMenuRenderSettings();
       if (tab === 'suppliers') renderSupplierMaster();
       if (tab === 'overview') renderBackendOverview();
       if (tab === 'audit') renderBackendAuditLog();
