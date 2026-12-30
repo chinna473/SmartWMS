@@ -766,6 +766,26 @@ nav.lg\:hidden > div {
 </div>
 
 
+<div id="wmsAdminPanel" style="display:none;position:fixed;inset:0;z-index:99990;background:rgba(15,23,42,.72);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:14px">
+  <div style="width:min(620px,100%);max-height:88vh;overflow:auto;background:#fff;border-radius:20px;padding:20px;box-shadow:0 25px 70px #0005">
+    <div class="flex items-center justify-between gap-3 mb-2">
+      <div><div class="text-lg font-extrabold text-slate-900">จัดการบัญชีผู้ใช้งาน</div><div class="text-xs text-slate-500">ผู้ดูแลระบบสามารถเชิญและระงับสิทธิ์พนักงานคลังได้</div></div>
+      <button onclick="closeWmsAdminPanel()" class="bg-slate-100 text-slate-600 rounded-lg px-3 py-2 font-bold">ปิด</button>
+    </div>
+    <div class="rounded-xl bg-indigo-50 border border-indigo-100 p-3 my-4">
+      <label for="wmsStaffEmail" class="block text-xs font-bold text-slate-700 mb-1">อีเมลพนักงานใหม่</label>
+      <div class="flex flex-col sm:flex-row gap-2">
+        <input id="wmsStaffEmail" type="email" placeholder="employee@example.com" class="flex-1 min-w-0 border border-slate-300 rounded-lg px-3 py-2 text-sm">
+        <button id="wmsInviteStaffBtn" onclick="inviteWmsStaff()" class="bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-4 py-2 text-sm font-bold">เชิญพนักงาน</button>
+      </div>
+      <p class="text-[11px] text-slate-500 mt-2">ระบบจะส่งอีเมลเชิญให้ตั้งค่าบัญชี และกำหนดสิทธิ์พนักงานคลัง (Operator)</p>
+      <div id="wmsAdminError" class="text-xs text-rose-600 mt-2"></div>
+    </div>
+    <div class="flex items-center justify-between mb-2"><div class="font-bold text-slate-800">บัญชีที่ได้รับอนุญาต</div><button onclick="loadWmsStaffList()" class="text-xs text-indigo-700 font-bold">รีเฟรชรายการ</button></div>
+    <div id="wmsStaffList" class="space-y-2"><div class="text-sm text-slate-500 py-3">กำลังโหลด...</div></div>
+  </div>
+</div>
+
 <!-- Toast Notification Container (แทน alert) -->
 <div class="fixed top-16 right-4 left-4 sm:left-auto z-50 flex flex-col gap-2 pointer-events-none" id="toastContainer"></div>
 <!-- Top App Bar (Mobile App Header + Desktop Topbar) -->
@@ -805,6 +825,8 @@ nav.lg\:hidden > div {
 </div>
 </div>
 <!-- Settings & Backend -->
+<button id="wmsAdminBtn" style="display:none" class="bg-indigo-600 hover:bg-indigo-500 text-white p-2 sm:px-3 sm:py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer" onclick="openWmsAdminPanel()" title="จัดการบัญชีพนักงาน"><i class="fa-solid fa-users-gear"></i><span class="hidden md:inline">จัดการผู้ใช้</span></button>
+<button id="wmsLogoutBtn" style="display:none" class="bg-slate-700 hover:bg-rose-700 text-white p-2 sm:px-3 sm:py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer" onclick="logoutWmsUser()" title="ออกจากระบบ"><i class="fa-solid fa-right-from-bracket"></i><span class="hidden md:inline">ออกจากระบบ</span></button>
 <button class="bg-slate-800 hover:bg-slate-700 active:scale-95 border border-slate-600 text-slate-200 p-2 sm:px-3 sm:py-1.5 rounded-xl text-xs font-medium transition flex items-center gap-1.5 cursor-pointer" onclick="openBackendModal()" title="ตั้งค่าและระบบหลังบ้าน">
 <i class="fa-solid fa-gear text-indigo-400 text-sm"></i>
 <span class="hidden md:inline">ระบบหลังบ้าน</span>
@@ -4603,6 +4625,8 @@ nav.lg\:hidden > div {
         }) : null;
     let wmsCloudRevision = 0;
     let wmsCloudAuthenticated = false;
+    let wmsCurrentRole = null;
+    let wmsCurrentEmail = '';
     let wmsCloudInitialEmpty = false;
     let wmsRealtimeChannel = null;
     let wmsAuthResolver = null;
@@ -4640,12 +4664,98 @@ nav.lg\:hidden > div {
       if (error) throw error;
       if (data !== true) {
         wmsCloudAuthenticated = false;
+        wmsCurrentRole = null;
         try { await wmsSupabase.auth.signOut(); } catch (_) {}
         throw new Error('บัญชีนี้ยังไม่ได้รับอนุญาตให้เข้าถึง SmartWMS Central กรุณาติดต่อผู้ดูแลระบบ');
       }
+      const roleResult = await wmsSupabase.rpc('get_wms_user_role');
+      if (roleResult.error) throw roleResult.error;
+      if (!['admin', 'operator'].includes(roleResult.data)) {
+        wmsCloudAuthenticated = false;
+        wmsCurrentRole = null;
+        try { await wmsSupabase.auth.signOut(); } catch (_) {}
+        throw new Error('บัญชีนี้ไม่มีสิทธิ์ใช้งาน SmartWMS');
+      }
+      wmsCurrentRole = roleResult.data;
+      const { data: userData } = await wmsSupabase.auth.getUser();
+      wmsCurrentEmail = userData && userData.user ? (userData.user.email || '') : '';
       wmsCloudAuthenticated = true;
+      const adminBtn = document.getElementById('wmsAdminBtn');
+      const logoutBtn = document.getElementById('wmsLogoutBtn');
+      if (adminBtn) adminBtn.style.display = wmsCurrentRole === 'admin' ? 'inline-flex' : 'none';
+      if (logoutBtn) logoutBtn.style.display = 'inline-flex';
       return true;
     }
+
+    window.openWmsAdminPanel = async function() {
+      if (wmsCurrentRole !== 'admin') return;
+      const panel = document.getElementById('wmsAdminPanel');
+      if (panel) panel.style.display = 'flex';
+      await window.loadWmsStaffList();
+    };
+
+    window.closeWmsAdminPanel = function() {
+      const panel = document.getElementById('wmsAdminPanel');
+      if (panel) panel.style.display = 'none';
+    };
+
+    window.loadWmsStaffList = async function() {
+      if (wmsCurrentRole !== 'admin') return;
+      const target = document.getElementById('wmsStaffList');
+      if (!target) return;
+      target.innerHTML = '<div class="text-sm text-slate-500 py-3">กำลังโหลดรายการ...</div>';
+      const { data, error } = await wmsSupabase.rpc('list_wms_users');
+      if (error) {
+        target.textContent = error.message;
+        return;
+      }
+      const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+      target.innerHTML = (data || []).map(user => {
+        const isSelf = String(user.email).toLowerCase() === String(wmsCurrentEmail).toLowerCase();
+        const label = user.role === 'admin' ? 'ผู้ดูแลระบบ' : 'พนักงานคลัง';
+        const state = user.active ? '<span class="text-emerald-700 font-bold">ใช้งาน</span>' : '<span class="text-rose-600 font-bold">ระงับสิทธิ์</span>';
+        const action = user.role === 'admin' || isSelf ? '' :
+          '<button onclick="toggleWmsStaffAccess(\''+esc(user.email)+'\','+(user.active?'false':'true')+')" class="text-xs font-bold rounded-lg px-3 py-2 '+(user.active?'bg-rose-50 text-rose-700':'bg-emerald-50 text-emerald-700')+'">'+(user.active?'ระงับ':'เปิดสิทธิ์')+'</button>';
+        return '<div class="border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-3"><div class="min-w-0"><div class="text-sm font-bold text-slate-800 break-all">'+esc(user.email)+'</div><div class="text-xs text-slate-500 mt-1">'+label+' • '+state+(isSelf?' • บัญชีปัจจุบัน':'')+'</div></div>'+action+'</div>';
+      }).join('') || '<div class="text-sm text-slate-500 py-3">ยังไม่มีบัญชีที่ได้รับอนุญาต</div>';
+    };
+
+    window.inviteWmsStaff = async function() {
+      if (wmsCurrentRole !== 'admin') return;
+      const input = document.getElementById('wmsStaffEmail');
+      const errorEl = document.getElementById('wmsAdminError');
+      const btn = document.getElementById('wmsInviteStaffBtn');
+      const email = (input && input.value || '').trim().toLowerCase();
+      if (errorEl) errorEl.textContent = '';
+      if (!email) { if (errorEl) errorEl.textContent = 'กรุณากรอกอีเมลพนักงาน'; return; }
+      btn.disabled = true; btn.textContent = 'กำลังส่งคำเชิญ...';
+      try {
+        const { data, error } = await wmsSupabase.functions.invoke('wms-invite-user', { body: { email } });
+        if (error) throw error;
+        if (data && data.error) throw new Error(data.error);
+        if (input) input.value = '';
+        showToast(data && data.message ? data.message : 'เพิ่มพนักงานเรียบร้อย', 'success');
+        await window.loadWmsStaffList();
+      } catch (e) {
+        if (errorEl) errorEl.textContent = e.message || 'ส่งคำเชิญไม่สำเร็จ';
+      } finally {
+        btn.disabled = false; btn.textContent = 'เชิญพนักงาน';
+      }
+    };
+
+    window.toggleWmsStaffAccess = async function(email, active) {
+      if (wmsCurrentRole !== 'admin') return;
+      const { error } = await wmsSupabase.rpc('admin_set_wms_user_active', { p_email: email, p_active: active });
+      if (error) { showToast(error.message, 'error'); return; }
+      showToast(active ? 'เปิดสิทธิ์พนักงานแล้ว' : 'ระงับสิทธิ์พนักงานแล้ว', 'success');
+      await window.loadWmsStaffList();
+    };
+
+    window.logoutWmsUser = async function() {
+      if (!wmsSupabase) return;
+      await wmsSupabase.auth.signOut();
+      window.location.reload();
+    };
 
     async function ensureWmsAuthenticated() {
       if (!wmsSupabase) throw new Error('โหลด Supabase client ไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ต');
