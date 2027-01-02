@@ -955,7 +955,13 @@ input:focus,select:focus,textarea:focus{
   .glass-card{box-shadow:none!important}
 }
 </style>
-\n<style id="smartwms-snapshot-popover-layout">\n/* Snapshot history floats over the spare area and does not increase the stock panel row height. */\n#view-inventory .wms-snapshot-mini, .wms-snapshot-header{position:relative;align-self:start;justify-self:start;z-index:20;margin:0!important;min-width:0}\n.wms-snapshot-header[open]>div, #view-inventory .wms-snapshot-mini[open]>div{position:absolute;top:calc(100% + 6px);right:0;z-index:60;width:min(320px,calc(100vw - 32px));max-width:calc(100vw - 32px);max-height: min(60vh,420px);overflow:auto;box-shadow:0 12px 30px rgba(15,23,42,.16)}\n#view-inventory .wms-snapshot-mini summary, .wms-snapshot-header summary{white-space:nowrap}\n@media(max-width:1023px){.wms-snapshot-header[open]>div{left:auto;right:0} #view-inventory .wms-snapshot-mini[open]>div{left:0;right:auto}}\n</style>\n
+\n<style id="smartwms-snapshot-popover-layout">
+/* Snapshot history floats over the spare area and does not increase the stock panel row height. */
+#view-inventory .wms-snapshot-mini, .wms-snapshot-header{position:relative;align-self:start;justify-self:start;z-index:20;margin:0!important;min-width:0}
+.wms-snapshot-header[open]>div, #view-inventory .wms-snapshot-mini[open]>div{position:absolute;top:calc(100% + 6px);right:0;z-index:60;width:min(320px,calc(100vw - 32px));max-width:calc(100vw - 32px);max-height: min(60vh,420px);overflow:auto;box-shadow:0 12px 30px rgba(15,23,42,.16)}
+#view-inventory .wms-snapshot-mini summary, .wms-snapshot-header summary{white-space:nowrap}
+@media(max-width:1023px){.wms-snapshot-header[open]>div{left:auto;right:0} #view-inventory .wms-snapshot-mini[open]>div{left:0;right:auto}}
+</style>\n
 <style id="smartwms-snapshot-header-visibility-fix">
 /* Keep Snapshot history visibly beside Backend controls; allow header controls to wrap instead of clipping off-screen. */
 header > div:first-child { flex-wrap:wrap!important; }
