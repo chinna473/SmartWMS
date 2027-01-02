@@ -7159,7 +7159,7 @@ nav.mobile-bottom-nav .mnav-btn:active { transform:scale(.96)!important; }
       }).join('');
     }
 
-    function saveCurrentTR(status) {
+    async function saveCurrentTR(status) {
       if (!currentTRDraft) {
         showToast('กรุณากดคำนวณจัดสรรก่อนบันทึก', 'warning');
         return;
@@ -7167,6 +7167,11 @@ nav.mobile-bottom-nav .mnav-btn:active { transform:scale(.96)!important; }
       const trNo = String(currentTRDraft.trNo || '').trim();
       if (!trNo) { showToast('กรุณาระบุเลขที่ใบ TR', 'warning'); return; }
       if (!String(currentTRDraft.dept || '').trim()) { showToast('กรุณาระบุแผนกที่เบิก', 'warning'); document.getElementById('trDeptInput').focus(); return; }
+      const previousDepartments = [...(appState.departments || [])];
+      const previousTRHistory = JSON.parse(JSON.stringify(appState.trHistory || []));
+      const previousAuditLog = JSON.parse(JSON.stringify(appState.auditLog || []));
+      const draftBeforeSave = JSON.parse(JSON.stringify(currentTRDraft));
+      const stockRollback = [];
       appState.departments = [...new Set([...(appState.departments || []), currentTRDraft.dept])];
       const existingIdx = appState.trHistory.findIndex(t => String(t.trNo) === trNo);
       const existing = existingIdx >= 0 ? appState.trHistory[existingIdx] : null;
@@ -7203,6 +7208,7 @@ nav.mobile-bottom-nav .mnav-btn:active { transform:scale(.96)!important; }
         }
         // Apply only after all rows pass validation; exact row keys prevent wrong-bin deduction.
         deductions.forEach(({ target, qty }) => {
+          stockRollback.push({ target, qty: target.qty, lastMove: target.lastMove });
           target.qty = Number(target.qty) - qty;
           target.lastMove = appState.refDate;
         });
@@ -7213,10 +7219,22 @@ nav.mobile-bottom-nav .mnav-btn:active { transform:scale(.96)!important; }
       if (existingIdx >= 0) appState.trHistory[existingIdx] = savedTR;
       else appState.trHistory.unshift(savedTR);
       recordBackendAudit(status === 'ISSUED' ? 'จ่ายสินค้า / ตัดสต็อก' : 'บันทึกใบเบิก', `TR ${trNo} • ${currentTRDraft.dept} • ${currentTRDraft.allocations.length} รายการ`);
-      saveDB();
-      refreshAllViews();
-      renderTRAllocationResult(currentTRDraft);
-      showToast(status === 'ISSUED' ? 'ยืนยันจ่ายงานและตัดสต็อกเรียบร้อย (ป้องกันการตัดซ้ำแล้ว)' : 'บันทึกใบ TR ค้างจ่ายเรียบร้อย', 'success');
+      try {
+        await saveDB();
+        refreshAllViews();
+        renderTRAllocationResult(currentTRDraft);
+        showToast(status === 'ISSUED' ? 'ยืนยันจ่ายงานและตัดสต็อกเรียบร้อย (บันทึกฐานข้อมูลแล้ว)' : 'บันทึกใบ TR ค้างจ่ายเรียบร้อย', 'success');
+      } catch (error) {
+        stockRollback.forEach(entry => { entry.target.qty = entry.qty; entry.target.lastMove = entry.lastMove; });
+        appState.departments = previousDepartments;
+        appState.trHistory = previousTRHistory;
+        appState.auditLog = previousAuditLog;
+        syncWarehouseFromActive(appState);
+        currentTRDraft = draftBeforeSave;
+        refreshAllViews();
+        renderTRAllocationResult(currentTRDraft);
+        showToast('บันทึกใบ TR ไม่สำเร็จ จึงคืนยอดสต็อกในหน้าจอแล้ว: ' + (error && error.message ? error.message : 'กรุณาลองใหม่'), 'error');
+      }
     }
 
     function renderTRHistory() {
@@ -8539,11 +8557,21 @@ nav.mobile-bottom-nav .mnav-btn:active { transform:scale(.96)!important; }
     document.getElementById('restoreJsonInput').addEventListener('change', e => {
       const file = e.target.files[0];
       if (!file) return;
+      if (file.size > 50 * 1024 * 1024) {
+        showToast('ไฟล์ Backup ใหญ่เกิน 50 MB ไม่สามารถกู้คืนได้', 'error');
+        e.target.value = '';
+        return;
+      }
       const reader = new FileReader();
       reader.onload = ev => {
         try {
           const parsed = JSON.parse(ev.target.result);
-          if (parsed && Array.isArray(parsed.snapshots) && parsed.snapshots.every(x => x && Array.isArray(x.rows))) {
+          const validSnapshotList = value => Array.isArray(value) && value.every(x => x && typeof x === 'object' && Array.isArray(x.rows));
+          const validWarehouseData = value => value && typeof value === 'object' && ['packaging','consumables'].every(k =>
+            !value[k] || (typeof value[k] === 'object' && (!value[k].snapshots || validSnapshotList(value[k].snapshots))));
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+              && validSnapshotList(parsed.snapshots)
+              && (!parsed.warehouseData || validWarehouseData(parsed.warehouseData))) {
             appState = {
               ...appState,
               ...parsed,
@@ -8570,6 +8598,8 @@ nav.mobile-bottom-nav .mnav-btn:active { transform:scale(.96)!important; }
           }
         } catch (err) {
           showToast('ไม่สามารถอ่านไฟล์ JSON ได้', 'error');
+        } finally {
+          e.target.value = '';
         }
       };
       reader.readAsText(file);
